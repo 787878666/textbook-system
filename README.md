@@ -47,3 +47,35 @@ Java-train-demo/
 2. 提交信息格式：`feat(模块): 说明` / `fix(模块): 说明` / `docs: 说明`。
 3. 合并前先拉取 `main` 并解决冲突，功能完成后合并回 `main`。
 4. 不要提交 `target/`、`node_modules/`、`.idea/`、数据库密码等本地内容（见 `.gitignore`）。
+
+## 启动方式（成员 A 已搭建）
+
+### 1. 数据库
+用 Navicat 或命令行执行 `sql/14_textbook_selection.sql` 创建 `textbook_db`。默认连接 `localhost:3306`、用户 `root`、空密码；
+如果本机 MySQL 有密码，启动后端前设置环境变量：
+
+```powershell
+$env:DB_PASSWORD = "你的MySQL密码"
+```
+
+### 2. 后端 textbook-server（端口 8080）
+```powershell
+cd textbook-server
+mvn spring-boot:run
+# 或已打包时：java -jar target/textbook-server-1.0.0.jar
+```
+首次启动会自动创建默认教务管理员账号：`admin / 123456`（密码 BCrypt 加密存储）。
+
+### 3. 前端 textbook-web（端口 5173）
+```powershell
+cd textbook-web
+npm install
+npm run dev
+```
+浏览器打开 `http://localhost:5173`，Vite 已配置把 `/api` 代理到 `http://localhost:8080`。
+
+### A 模块接口与权限
+- `POST /api/auth/login` 登录，`GET /api/auth/me` 当前用户，`POST /api/auth/logout` 退出
+- `/api/admin/**` 仅 ADMIN（教务管理员）：用户管理、班级管理
+- `/api/teacher/**` 仅 TEACHER、`/api/student/**` 仅 STUDENT，供后续成员追加 Controller
+- 登录后请求头携带 `Authorization: Bearer <token>`，token 有效期 7 天
