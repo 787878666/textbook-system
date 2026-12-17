@@ -41,6 +41,41 @@ Java-train-demo/
 | C | order_batch / order_item / student_textbook（征订测算、学生选新/旧、缴费领书） |
 | D | textbook / inventory_record / used_book_recycle（教材库存、旧书验收、流水统计） |
 
+## B 模块：教材选用申报与教务审核
+
+### 功能范围
+
+- 教师端：查看本人授课课程、新增教材选用申报、编辑或撤回待审核申报、驳回后重新申报、查看审核意见。
+- 教务端：按状态/学期/关键字筛选全部申报、查看申报详情、通过或驳回、查看每条申报的历史审核记录。
+- 数据规则：教师只能操作自己的申报；同一课程、班级、学期不可重复申报；只有待审核记录可以审核或撤回；驳回必须填写意见。
+- 审核事务：更新申报状态和写入审核记录在同一个事务内，并通过“仅当状态为待审核才更新”的条件防止重复审核。
+
+### 演示数据与账号
+
+在已执行 `sql/14_textbook_selection.sql` 的前提下，再执行：
+
+```sql
+source sql/15_selection_demo_data.sql;
+```
+
+演示账号：
+
+| 角色 | 账号 | 密码 |
+|---|---|---|
+| 教务管理员 | `admin` | `123456` |
+| 教师（计算机学院） | `T2026001` | `123456` |
+| 教师（经济管理学院） | `T2026002` | `123456` |
+
+### B 模块接口
+
+- 教师端 `/api/teacher/selections`
+  - `GET` 分页查询本人申报，`GET /{id}` 详情
+  - `POST` 新增申报，`PUT /{id}` 修改并重新提交，`PUT /{id}/withdraw` 撤回
+  - `GET /options/courses` 本人课程，`GET /options/textbooks` 在用教材
+- 教务端 `/api/admin/selections`
+  - `GET` 分页查询全部申报，`GET /{id}` 详情
+  - `GET /{id}/reviews` 审核历史，`POST /{id}/review` 审核
+
 ## 协作规范
 
 1. `main` 分支保持随时可运行，不直接改；每人建自己的 `feature/xxx` 分支开发。

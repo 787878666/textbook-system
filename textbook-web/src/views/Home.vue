@@ -3,7 +3,7 @@
     <el-card>
       <h2>欢迎，{{ store.realName || store.username }}</h2>
       <p>当前身份：{{ roleLabel }}</p>
-      <p class="tip">成员 A 已完成：登录认证、用户管理、班级管理。教师申报、教务审核、征订与旧书回收页面由后续成员继续补充。</p>
+      <p class="tip">当前已完成：登录认证、用户与班级管理、教师教材选用申报、教务审核。征订与旧书回收模块由后续成员继续补充。</p>
     </el-card>
   </div>
 </template>

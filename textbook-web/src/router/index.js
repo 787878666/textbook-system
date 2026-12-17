@@ -32,6 +32,18 @@ const routes = [
         meta: { roles: ['ADMIN'], title: '班级管理' }
       },
       {
+        path: 'admin/selections',
+        name: 'AdminSelections',
+        component: () => import('@/views/admin/SelectionReview.vue'),
+        meta: { roles: ['ADMIN'], title: '教材选用审核' }
+      },
+      {
+        path: 'teacher/selections',
+        name: 'TeacherSelections',
+        component: () => import('@/views/teacher/SelectionManage.vue'),
+        meta: { roles: ['TEACHER'], title: '教材选用申报' }
+      },
+      {
         path: '403',
         name: 'Forbidden',
         component: () => import('@/views/Forbidden.vue'),

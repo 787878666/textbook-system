@@ -11,7 +11,9 @@ export const ROLE_OPTIONS = [
 ]
 
 export function homePath(role) {
-  return role === 'ADMIN' ? '/admin/users' : '/home'
+  if (role === 'ADMIN') return '/admin/users'
+  if (role === 'TEACHER') return '/teacher/selections'
+  return '/home'
 }
 
 export function clearLoginStorage() {

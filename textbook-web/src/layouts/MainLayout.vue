@@ -39,8 +39,15 @@ const roleLabel = computed(() => ROLE_LABELS[store.role] || store.role)
 const menus = computed(() => {
   if (store.role === 'ADMIN') {
     return [
+      { path: '/admin/selections', title: '教材选用审核' },
       { path: '/admin/users', title: '用户管理' },
       { path: '/admin/classes', title: '班级管理' }
+    ]
+  }
+  if (store.role === 'TEACHER') {
+    return [
+      { path: '/teacher/selections', title: '教材选用申报' },
+      { path: '/home', title: '首页' }
     ]
   }
   return [{ path: '/home', title: '首页' }]

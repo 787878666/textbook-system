@@ -1,0 +1,356 @@
+<template>
+  <div class="page-card">
+    <el-card shadow="never">
+      <el-form :inline="true" :model="query" @submit.prevent>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" clearable placeholder="全部" style="width: 130px" @change="handleSearch">
+            <el-option v-for="s in STATUS_OPTIONS" :key="s.value" :label="s.label" :value="s.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="学期">
+          <el-input
+            v-model="query.semester"
+            clearable
+            placeholder="如 2026-2027-1"
+            style="width: 170px"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item label="关键字">
+          <el-input
+            v-model="query.keyword"
+            clearable
+            placeholder="课程 / 教材 / 教师 / 班级"
+            style="width: 240px"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table v-loading="loading" :data="list" border stripe>
+        <el-table-column label="申报课程" width="120">
+          <template #default="{ row }">
+            <div class="cell-main">{{ row.courseName }}</div>
+            <div class="cell-sub">{{ row.courseCode }} · {{ row.courseCollege || '-' }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="选用教材" width="140">
+          <template #default="{ row }">
+            <div class="cell-main">{{ row.textbookTitle }}</div>
+            <div class="cell-sub">{{ row.publisher }} · ISBN {{ row.isbn }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="申报教师" width="90">
+          <template #default="{ row }">
+            <div>{{ row.teacherName }}</div>
+            <div class="cell-sub">{{ row.teacherUsername }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="用书班级" width="112">
+          <template #default="{ row }">
+            <div>{{ row.className }}</div>
+            <div class="cell-sub">{{ row.classNo }} · {{ row.classStudentCount }} 人</div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="semester" label="学期" width="120" />
+        <el-table-column prop="studentCount" label="人数" width="62" align="center" />
+        <el-table-column label="提交时间" width="130">
+          <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="88" align="center">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)">{{ row.statusName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="审核意见" width="100" show-overflow-tooltip>
+          <template #default="{ row }">{{ reviewSummary(row) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="row.status === 0" type="primary" link @click="openReview(row)">审核</el-button>
+            <el-button type="primary" link @click="openDetail(row)">详情</el-button>
+            <el-button type="info" link @click="openHistory(row)">审核记录</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="query.page"
+          v-model:page-size="query.size"
+          background
+          layout="total, sizes, prev, pager, next"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          @current-change="fetchList"
+          @size-change="handleSizeChange"
+        />
+      </div>
+    </el-card>
+
+    <el-dialog v-model="reviewVisible" title="教材选用审核" width="620px" destroy-on-close>
+      <el-alert
+        v-if="currentRow"
+        :title="`${currentRow.teacherName} 申报：${currentRow.courseName} 选用《${currentRow.textbookTitle}》`"
+        type="info"
+        :closable="false"
+        show-icon
+        class="review-info"
+      />
+      <el-form label-width="92px">
+        <el-form-item label="审核结果" required>
+          <el-radio-group v-model="reviewForm.result" @change="reviewForm.commentError = ''">
+            <el-radio :value="1">通过</el-radio>
+            <el-radio :value="2">驳回</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item :label="reviewForm.result === 2 ? '驳回原因' : '审核意见'" :required="reviewForm.result === 2">
+          <el-input
+            v-model="reviewForm.comment"
+            type="textarea"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+            :placeholder="reviewForm.result === 2 ? '请说明需要修改的内容' : '选填，如：同意选用'"
+            @input="reviewForm.commentError = ''"
+          />
+          <div v-if="reviewForm.commentError" class="form-error">{{ reviewForm.commentError }}</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="reviewVisible = false">取消</el-button>
+        <el-button
+          :type="reviewForm.result === 1 ? 'success' : 'danger'"
+          :loading="submitting"
+          @click="submitReview"
+        >
+          {{ reviewForm.result === 1 ? '确认通过' : '确认驳回' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="detailVisible" title="申报详情" width="780px">
+      <el-descriptions v-if="detail" :column="2" border>
+        <el-descriptions-item label="申报课程">{{ detail.courseName }}（{{ detail.courseCode }}）</el-descriptions-item>
+        <el-descriptions-item label="申报状态">
+          <el-tag :type="statusTagType(detail.status)">{{ detail.statusName }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="申报教师">{{ detail.teacherName }}（{{ detail.teacherUsername }}）</el-descriptions-item>
+        <el-descriptions-item label="所属院系">{{ detail.teacherCollege || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="选用教材">{{ detail.textbookTitle }}</el-descriptions-item>
+        <el-descriptions-item label="书号">{{ detail.isbn }}</el-descriptions-item>
+        <el-descriptions-item label="出版社">{{ detail.publisher }}</el-descriptions-item>
+        <el-descriptions-item label="版次">{{ detail.edition || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="作者">{{ detail.textbookAuthor || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="教材定价">¥{{ formatMoney(detail.price) }}</el-descriptions-item>
+        <el-descriptions-item label="用书班级">{{ detail.className }}（{{ detail.classNo }}）</el-descriptions-item>
+        <el-descriptions-item label="学期">{{ detail.semester }}</el-descriptions-item>
+        <el-descriptions-item label="预计人数">{{ detail.studentCount }} 人</el-descriptions-item>
+        <el-descriptions-item label="提交时间">{{ formatTime(detail.submitTime) }}</el-descriptions-item>
+        <el-descriptions-item label="选用理由" :span="2">{{ detail.reason || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="最近审核" :span="2">
+          {{ detail.latestReviewId ? `${detail.latestReviewerName || '-'} · ${detail.latestReviewResultName} · ${formatTime(detail.latestReviewTime)} · ${detail.latestReviewComment || '无意见'}` : '尚未审核' }}
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
+
+    <el-dialog v-model="historyVisible" title="审核记录" width="700px">
+      <div class="history-title">{{ historyTitle }}</div>
+      <el-table v-loading="historyLoading" :data="reviews" border>
+        <el-table-column label="审核时间" width="170">
+          <template #default="{ row }">{{ formatTime(row.reviewTime) }}</template>
+        </el-table-column>
+        <el-table-column prop="reviewerName" label="审核人" width="100" />
+        <el-table-column label="结果" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.result === 1 ? 'success' : 'danger'">{{ row.resultName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="comment" label="审核意见" min-width="220">
+          <template #default="{ row }">{{ row.comment || '-' }}</template>
+        </el-table-column>
+      </el-table>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import request from '@/utils/request'
+
+const STATUS_OPTIONS = [
+  { value: 0, label: '待审核' },
+  { value: 1, label: '已通过' },
+  { value: 2, label: '已驳回' },
+  { value: 3, label: '已撤回' }
+]
+
+const loading = ref(false)
+const list = ref([])
+const total = ref(0)
+const query = reactive({ status: null, semester: '', keyword: '', page: 1, size: 10 })
+
+const reviewVisible = ref(false)
+const submitting = ref(false)
+const currentRow = ref(null)
+const reviewForm = reactive({ result: 1, comment: '', commentError: '' })
+
+const detailVisible = ref(false)
+const detail = ref(null)
+
+const historyVisible = ref(false)
+const historyLoading = ref(false)
+const reviews = ref([])
+const historyTitle = ref('')
+
+function statusTagType(status) {
+  return { 0: 'warning', 1: 'success', 2: 'danger', 3: 'info' }[status] || 'info'
+}
+
+function formatTime(value) {
+  return value ? String(value).replace('T', ' ').slice(0, 16) : '-'
+}
+
+function formatMoney(value) {
+  return value == null ? '0.00' : Number(value).toFixed(2)
+}
+
+function reviewSummary(row) {
+  if (row.status === 2) return row.latestReviewComment || '未填写意见'
+  if (row.status === 1) return row.latestReviewComment || '审核通过'
+  return '-'
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const data = await request.get('/admin/selections', {
+      params: {
+        status: query.status ?? undefined,
+        semester: query.semester?.trim() || undefined,
+        keyword: query.keyword?.trim() || undefined,
+        page: query.page,
+        size: query.size
+      }
+    })
+    list.value = data.list || []
+    total.value = data.total || 0
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleSearch() {
+  query.page = 1
+  fetchList()
+}
+
+function handleReset() {
+  query.status = null
+  query.semester = ''
+  query.keyword = ''
+  query.page = 1
+  fetchList()
+}
+
+function handleSizeChange() {
+  query.page = 1
+  fetchList()
+}
+
+async function openDetail(row) {
+  try {
+    detail.value = await request.get(`/admin/selections/${row.id}`)
+    detailVisible.value = true
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
+function openReview(row) {
+  currentRow.value = row
+  reviewForm.result = 1
+  reviewForm.comment = ''
+  reviewForm.commentError = ''
+  reviewVisible.value = true
+}
+
+async function submitReview() {
+  if (!currentRow.value) return
+  if (reviewForm.result === 2 && !reviewForm.comment.trim()) {
+    reviewForm.commentError = '驳回时必须填写原因'
+    return
+  }
+  submitting.value = true
+  try {
+    await request.post(`/admin/selections/${currentRow.value.id}/review`, {
+      result: reviewForm.result,
+      comment: reviewForm.comment.trim() || null
+    })
+    ElMessage.success(reviewForm.result === 1 ? '审核已通过' : '申报已驳回')
+    reviewVisible.value = false
+    fetchList()
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function openHistory(row) {
+  historyTitle.value = `${row.teacherName} · ${row.courseName} ·《${row.textbookTitle}》`
+  reviews.value = []
+  historyVisible.value = true
+  historyLoading.value = true
+  try {
+    reviews.value = (await request.get(`/admin/selections/${row.id}/reviews`)) || []
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+onMounted(fetchList)
+</script>
+
+<style scoped>
+.pager {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+.cell-main {
+  color: #303133;
+  font-weight: 500;
+  line-height: 22px;
+}
+.cell-sub {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
+}
+.review-info {
+  margin-bottom: 18px;
+}
+.form-error {
+  margin-top: 4px;
+  color: #f56c6c;
+  font-size: 12px;
+  line-height: 18px;
+}
+.history-title {
+  margin-bottom: 12px;
+  color: #606266;
+  font-size: 14px;
+}
+</style>

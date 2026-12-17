@@ -1,0 +1,505 @@
+<template>
+  <div class="page-card">
+    <el-card shadow="never">
+      <el-form :inline="true" :model="query" class="query-form" @submit.prevent>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" clearable placeholder="全部" style="width: 130px" @change="handleSearch">
+            <el-option v-for="s in STATUS_OPTIONS" :key="s.value" :label="s.label" :value="s.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="学期">
+          <el-input
+            v-model="query.semester"
+            clearable
+            placeholder="如 2026-2027-1"
+            style="width: 170px"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item label="关键字">
+          <el-input
+            v-model="query.keyword"
+            clearable
+            placeholder="课程 / 教材 / 班级"
+            style="width: 220px"
+            @keyup.enter="handleSearch"
+            @clear="handleSearch"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+
+      <div class="toolbar">
+        <el-button type="primary" :disabled="optionsLoading" @click="openCreate">新增申报</el-button>
+      </div>
+
+      <el-table v-loading="loading" :data="list" border stripe>
+        <el-table-column label="课程" width="120">
+          <template #default="{ row }">
+            <div class="cell-main">{{ row.courseName }}</div>
+            <div class="cell-sub">{{ row.courseCode }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="选用教材" width="145">
+          <template #default="{ row }">
+            <div class="cell-main">{{ row.textbookTitle }}</div>
+            <div class="cell-sub">{{ row.publisher }} · ISBN {{ row.isbn }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="授课班级" width="118">
+          <template #default="{ row }">
+            <div>{{ row.className }}</div>
+            <div class="cell-sub">{{ row.classNo }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column prop="semester" label="学期" width="120" />
+        <el-table-column prop="studentCount" label="人数" width="63" align="center" />
+        <el-table-column label="状态" width="88" align="center">
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)">{{ row.statusName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="申报时间" width="130">
+          <template #default="{ row }">{{ formatTime(row.submitTime) }}</template>
+        </el-table-column>
+        <el-table-column label="审核意见" width="115" show-overflow-tooltip>
+          <template #default="{ row }">{{ reviewSummary(row) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" fixed="right">
+          <template #default="{ row }">
+            <el-button type="primary" link @click="openDetail(row)">详情</el-button>
+            <el-button v-if="canEdit(row)" type="primary" link @click="openEdit(row)">
+              {{ row.status === 0 ? '编辑' : '重新申报' }}
+            </el-button>
+            <el-button v-if="row.status === 0" type="warning" link @click="handleWithdraw(row)">撤回</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <div class="pager">
+        <el-pagination
+          v-model:current-page="query.page"
+          v-model:page-size="query.size"
+          background
+          layout="total, sizes, prev, pager, next"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          @current-change="fetchList"
+          @size-change="handleSizeChange"
+        />
+      </div>
+    </el-card>
+
+    <el-dialog
+      v-model="formVisible"
+      :title="dialogTitle"
+      width="660px"
+      destroy-on-close
+      @closed="formRef?.clearValidate()"
+    >
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="108px">
+        <el-form-item label="申报课程" prop="courseId">
+          <el-select v-model="form.courseId" filterable placeholder="请选择本人授课课程" style="width: 100%" @change="handleCourseChange">
+            <el-option
+              v-for="c in courses"
+              :key="c.id"
+              class="multi-line-option"
+              :label="`${c.courseName}（${c.courseCode}）`"
+              :value="c.id"
+            >
+              <div class="option-title">{{ c.courseName }}</div>
+              <div class="option-sub">{{ c.courseCode }} · {{ c.semester }}</div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="选用教材" prop="textbookId">
+          <el-select v-model="form.textbookId" filterable placeholder="请选择教材" style="width: 100%">
+            <el-option
+              v-for="b in textbooks"
+              :key="b.id"
+              class="multi-line-option"
+              :label="`${b.title}（${b.isbn}）`"
+              :value="b.id"
+            >
+              <div class="option-title">{{ b.title }}</div>
+              <div class="option-sub">{{ b.publisher }} · ISBN {{ b.isbn }} · ¥{{ Number(b.price).toFixed(2) }}</div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item label="用书班级" prop="classId">
+          <el-select v-model="form.classId" filterable placeholder="请选择班级" style="width: 100%">
+            <el-option
+              v-for="c in classes"
+              :key="c.id"
+              class="multi-line-option"
+              :label="`${c.className}（${c.classNo}）`"
+              :value="c.id"
+            >
+              <div class="option-title">{{ c.className }}</div>
+              <div class="option-sub">{{ c.college }} · {{ c.major }} · {{ c.studentCount }} 人</div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="学期" prop="semester">
+              <el-input v-model="form.semester" disabled placeholder="选择课程后自动带出" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="预计人数" prop="studentCount">
+              <el-input-number v-model="form.studentCount" :min="1" :max="1000" :step="1" step-strictly style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="选用理由" prop="reason">
+          <el-input
+            v-model="form.reason"
+            type="textarea"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+            placeholder="如：符合本专业人才培养方案，内容与课程目标匹配"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="formVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">
+          {{ form.id ? '保存并重新提交' : '立即提交' }}
+        </el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="detailVisible" title="申报详情" width="760px">
+      <el-descriptions v-if="detail" :column="2" border>
+        <el-descriptions-item label="课程">{{ detail.courseName }}（{{ detail.courseCode }}）</el-descriptions-item>
+        <el-descriptions-item label="申报状态">
+          <el-tag :type="statusTagType(detail.status)">{{ detail.statusName }}</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="教材">{{ detail.textbookTitle }}</el-descriptions-item>
+        <el-descriptions-item label="书号">{{ detail.isbn }}</el-descriptions-item>
+        <el-descriptions-item label="出版社">{{ detail.publisher }}</el-descriptions-item>
+        <el-descriptions-item label="版次">{{ detail.edition || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="作者">{{ detail.textbookAuthor || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="单价">¥{{ formatMoney(detail.price) }}</el-descriptions-item>
+        <el-descriptions-item label="班级">{{ detail.className }}（{{ detail.classNo }}）</el-descriptions-item>
+        <el-descriptions-item label="学期">{{ detail.semester }}</el-descriptions-item>
+        <el-descriptions-item label="预计人数">{{ detail.studentCount }} 人</el-descriptions-item>
+        <el-descriptions-item label="申报时间">{{ formatTime(detail.submitTime) }}</el-descriptions-item>
+        <el-descriptions-item label="审核意见" :span="2">{{ detail.latestReviewComment || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="选用理由" :span="2">{{ detail.reason || '-' }}</el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
+
+const STATUS_OPTIONS = [
+  { value: 0, label: '待审核' },
+  { value: 1, label: '已通过' },
+  { value: 2, label: '已驳回' },
+  { value: 3, label: '已撤回' }
+]
+
+const loading = ref(false)
+const list = ref([])
+const total = ref(0)
+const courses = ref([])
+const textbooks = ref([])
+const classes = ref([])
+const optionsLoading = ref(true)
+const query = reactive({ status: null, semester: '', keyword: '', page: 1, size: 10 })
+
+const formVisible = ref(false)
+const submitting = ref(false)
+const formRef = ref()
+const form = reactive({
+  id: null,
+  status: null,
+  courseId: null,
+  textbookId: null,
+  classId: null,
+  semester: '',
+  studentCount: 1,
+  reason: ''
+})
+
+const detailVisible = ref(false)
+const detail = ref(null)
+
+const rules = {
+  courseId: [{ required: true, message: '请选择申报课程', trigger: 'change' }],
+  textbookId: [{ required: true, message: '请选择教材', trigger: 'change' }],
+  classId: [{ required: true, message: '请选择用书班级', trigger: 'change' }],
+  semester: [{ required: true, message: '请先选择课程', trigger: 'change' }],
+  studentCount: [{ required: true, message: '请输入预计人数', trigger: 'change' }]
+}
+
+const dialogTitle = computed(() => {
+  if (!form.id) return '新增教材选用申报'
+  return form.status === 0 ? '编辑待审核申报' : '修改并重新申报'
+})
+
+function statusTagType(status) {
+  return { 0: 'warning', 1: 'success', 2: 'danger', 3: 'info' }[status] || 'info'
+}
+
+function formatTime(value) {
+  return value ? String(value).replace('T', ' ').slice(0, 16) : '-'
+}
+
+function formatMoney(value) {
+  return value == null ? '0.00' : Number(value).toFixed(2)
+}
+
+function reviewSummary(row) {
+  if (row.status === 2) return row.latestReviewComment || '未填写意见'
+  if (row.status === 1) return row.latestReviewComment || '审核通过'
+  return row.status === 0 && row.latestReviewId ? '已重新提交，等待审核' : '-'
+}
+
+function canEdit(row) {
+  return [0, 2, 3].includes(row.status)
+}
+
+async function fetchList() {
+  loading.value = true
+  try {
+    const data = await request.get('/teacher/selections', {
+      params: {
+        status: query.status ?? undefined,
+        semester: query.semester?.trim() || undefined,
+        keyword: query.keyword?.trim() || undefined,
+        page: query.page,
+        size: query.size
+      }
+    })
+    list.value = data.list || []
+    total.value = data.total || 0
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    loading.value = false
+  }
+}
+
+async function fetchOptions() {
+  try {
+    const [courseData, bookData, classData] = await Promise.all([
+      request.get('/teacher/selections/options/courses'),
+      request.get('/teacher/selections/options/textbooks'),
+      request.get('/admin/classes/options')
+    ])
+    courses.value = courseData || []
+    textbooks.value = bookData || []
+    classes.value = classData || []
+  } catch {
+    courses.value = []
+    textbooks.value = []
+    classes.value = []
+  } finally {
+    optionsLoading.value = false
+  }
+}
+
+function handleSearch() {
+  query.page = 1
+  fetchList()
+}
+
+function handleReset() {
+  query.status = null
+  query.semester = ''
+  query.keyword = ''
+  query.page = 1
+  fetchList()
+}
+
+function handleSizeChange() {
+  query.page = 1
+  fetchList()
+}
+
+function resetForm() {
+  Object.assign(form, {
+    id: null,
+    status: null,
+    courseId: null,
+    textbookId: null,
+    classId: null,
+    semester: '',
+    studentCount: 1,
+    reason: ''
+  })
+  formRef.value?.clearValidate()
+}
+
+async function ensureOptionsReady() {
+  if (!courses.value.length) {
+    ElMessage.warning('当前账号没有可申报的授课课程')
+    return false
+  }
+  if (!textbooks.value.length) {
+    ElMessage.warning('当前没有可选用的教材')
+    return false
+  }
+  if (!classes.value.length) {
+    ElMessage.warning('当前没有可选用的班级')
+    return false
+  }
+  return true
+}
+
+async function openCreate() {
+  if (!(await ensureOptionsReady())) return
+  resetForm()
+  formVisible.value = true
+}
+
+function openEdit(row) {
+  resetForm()
+  Object.assign(form, {
+    id: row.id,
+    status: row.status,
+    courseId: row.courseId,
+    textbookId: row.textbookId,
+    classId: row.classId,
+    semester: row.semester,
+    studentCount: row.studentCount,
+    reason: row.reason || ''
+  })
+  formVisible.value = true
+}
+
+async function openDetail(row) {
+  try {
+    detail.value = await request.get(`/teacher/selections/${row.id}`)
+    detailVisible.value = true
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
+function handleCourseChange(courseId) {
+  const course = courses.value.find((item) => item.id === courseId)
+  form.semester = course?.semester || ''
+  form.classId = course?.classId ?? null
+  const selectedClass = classes.value.find((item) => item.id === form.classId)
+  if (selectedClass) {
+    form.studentCount = Math.max(selectedClass.studentCount || 1, 1)
+  }
+  formRef.value?.clearValidate(['semester', 'classId'])
+}
+
+async function submitForm() {
+  if (!formRef.value) return
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
+  submitting.value = true
+  const payload = {
+    courseId: form.courseId,
+    textbookId: form.textbookId,
+    classId: form.classId,
+    semester: form.semester,
+    studentCount: form.studentCount,
+    reason: form.reason.trim() || null
+  }
+  try {
+    if (form.id) {
+      await request.put(`/teacher/selections/${form.id}`, payload)
+      ElMessage.success('已重新提交，等待教务审核')
+    } else {
+      await request.post('/teacher/selections', payload)
+      ElMessage.success('申报提交成功')
+    }
+    formVisible.value = false
+    query.page = 1
+    fetchList()
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function handleWithdraw(row) {
+  try {
+    await ElMessageBox.confirm(`确定撤回「${row.courseName}」的教材选用申报吗？`, '撤回申报', {
+      confirmButtonText: '撤回',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  try {
+    await request.put(`/teacher/selections/${row.id}/withdraw`)
+    ElMessage.success('已撤回申报')
+    fetchList()
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
+onMounted(async () => {
+  await fetchOptions()
+  await fetchList()
+})
+</script>
+
+<style scoped>
+.query-form {
+  margin-bottom: 2px;
+}
+.toolbar {
+  margin-bottom: 12px;
+}
+.pager {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+}
+.cell-main {
+  color: #303133;
+  font-weight: 500;
+  line-height: 22px;
+}
+.cell-sub {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
+}
+.option-title {
+  line-height: 24px;
+  color: #303133;
+}
+.option-sub {
+  line-height: 18px;
+  color: #909399;
+  font-size: 12px;
+}
+:global(.el-select-dropdown__item.multi-line-option) {
+  height: auto;
+  min-height: 40px;
+  line-height: 20px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+@media (max-width: 900px) {
+  .query-form :deep(.el-form-item) {
+    margin-right: 8px;
+  }
+}
+</style>
