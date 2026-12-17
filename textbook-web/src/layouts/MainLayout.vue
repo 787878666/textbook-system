@@ -40,6 +40,7 @@ const menus = computed(() => {
   if (store.role === 'ADMIN') {
     return [
       { path: '/admin/selections', title: '教材选用审核' },
+      { path: '/admin/order-batches', title: '征订批次管理' },
       { path: '/admin/users', title: '用户管理' },
       { path: '/admin/classes', title: '班级管理' }
     ]
@@ -50,7 +51,10 @@ const menus = computed(() => {
       { path: '/home', title: '首页' }
     ]
   }
-  return [{ path: '/home', title: '首页' }]
+  return [
+    { path: '/student/textbooks', title: '我的教材' },
+    { path: '/home', title: '首页' }
+  ]
 })
 
 onMounted(() => {
