@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  svg{display:block;}
+  .card{fill:#ffffff;stroke:#475569;stroke-width:1.8;filter:url(#shadow);}
+  .tname{font-family:Consolas,'Courier New',monospace;font-size:16px;font-weight:bold;fill:#1E293B;}
+  .tcname{font-size:14px;font-weight:bold;fill:#334155;}
+  .fname{font-family:Consolas,'Courier New',monospace;font-size:13.5px;font-weight:bold;fill:#0F172A;}
+  .fdesc{font-size:12.5px;fill:#64748B;}
+  .pk{fill:#B45309;}
+  .fk{fill:#2563EB;}
+  .kbtxt{font-family:Consolas,monospace;font-size:10px;font-weight:bold;fill:#ffffff;text-anchor:middle;}
+  .w1{stroke:#475569;stroke-width:1.6;fill:none;stroke-linejoin:round;stroke-linecap:round;}
+  .w2{stroke:#94A3B8;stroke-width:1.5;fill:none;stroke-dasharray:6 4;stroke-linejoin:round;}
+  .lbl{font-size:13px;font-weight:bold;fill:#475569;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;}
+  .lbl2{font-size:13px;font-weight:bold;fill:#64748B;text-anchor:end;paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="2340" height="1180" viewBox="0 0 2340 1180" font-family="'Microsoft YaHei','SimHei','PingFang SC',sans-serif">
+  <defs>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="2340" height="1180" fill="#ffffff"/>
+  <text x="50" y="44" font-size="28" font-weight="bold" fill="#0F172A">高校教材选用与征订管理系统 · ER 关系图（含旧书回收）</text>
+
+  <!-- ================= 关系连线（先画线，后画卡片，让线端自然压到卡片边界） ================= -->
+  <!-- L1 sys_class 1 : N sys_user -->
+  <path d="M130,302 L130,430" class="w1"/>
+  <!-- L2 sys_class 1 : N course -->
+  <path d="M130,642 L130,740" class="w1"/>
+  <!-- L3 sys_user 1 : N course（teacher_id）左侧走廊 -->
+  <path d="M50,250 L20,250 L20,880 L50,880" class="w1"/>
+  <!-- L4 course 1 : N textbook_selection -->
+  <path d="M400,880 L520,640" class="w1"/>
+  <!-- L5 textbook 1 : N textbook_selection -->
+  <path d="M600,350 L600,420" class="w1"/>
+  <!-- L6 sys_user 1 : N textbook_selection（teacher_id） -->
+  <path d="M400,170 L520,500" class="w1"/>
+  <!-- L7 sys_class 1 : N textbook_selection（class_id） -->
+  <path d="M400,540 L520,590" class="w1"/>
+  <!-- L8 textbook_selection 1 : N selection_review -->
+  <path d="M600,680 L600,850" class="w1"/>
+  <!-- L9 sys_user 1 : N selection_review（reviewer_id）外侧走廊 -->
+  <path d="M50,280 L32,280 L32,1120 L640,1120 L640,1038" class="w2"/>
+  <!-- L10 textbook_selection 1 : N order_item -->
+  <path d="M870,505 L990,505" class="w1"/>
+  <!-- L11 order_batch 1 : N order_item -->
+  <path d="M1060,326 L1060,450" class="w1"/>
+  <!-- L12 sys_user 1 : N order_batch（creator_id）顶部走廊 -->
+  <path d="M280,90 L280,70 L1150,70 L1150,90" class="w2"/>
+  <!-- L13 order_item 1 : N student_textbook -->
+  <path d="M1060,734 L1060,820" class="w1"/>
+  <!-- L14 sys_user 1 : N student_textbook（student_id） -->
+  <path d="M340,90 L340,82 L940,82 L940,1100 L1170,1100 L1170,1080" class="w1"/>
+  <!-- L15 textbook 1 : N inventory_record -->
+  <path d="M700,90 L700,58 L1410,58 L1410,520 L1460,520" class="w1"/>
+  <!-- L16 sys_user 1 : N inventory_record（operator_id） -->
+  <path d="M400,250 L460,250 L460,380 L1500,380 L1500,450" class="w2"/>
+  <!-- L17 textbook 1 : N used_book_recycle（textbook_id） -->
+  <path d="M840,350 L840,404 L1960,404 L1960,450" class="w1"/>
+  <!-- L18 sys_user 1 : N used_book_recycle（student_id / handler_id）底部走廊 -->
+  <path d="M50,220 L10,220 L10,1148 L1950,1148 L1950,710" class="w2"/>
+
+  <!-- ================= 卡片：sys_user ================= -->
+  <g>
+    <rect x="50" y="90" width="350" height="212" rx="8" class="card"/>
+    <path d="M50,98 Q50,90 58,90 L392,90 Q400,90 400,98 L400,126 L50,126 Z" fill="#DBEAFE"/>
+    <text x="64" y="113" class="tname" fill="#1E3A8A">sys_user</text>
+    <text x="144" y="113" class="tcname" fill="#1E3A8A">用户表</text>
+    <g>
+      <rect x="64" y="131" width="30" height="16" rx="4" class="pk"/><text x="79" y="143" class="kbtxt">PK</text>
+      <text x="100" y="143"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="100" y="167"><tspan class="fname">username</tspan><tspan class="fdesc" dx="6">学号 / 工号（唯一）</tspan></text>
+      <text x="100" y="191"><tspan class="fname">real_name</tspan><tspan class="fdesc" dx="6">姓名</tspan></text>
+      <text x="100" y="215"><tspan class="fname">role</tspan><tspan class="fdesc" dx="6">学生 / 教师 / 教务</tspan></text>
+      <rect x="64" y="227" width="30" height="16" rx="4" class="fk"/><text x="79" y="239" class="kbtxt">FK</text>
+      <text x="100" y="239"><tspan class="fname">class_id</tspan><tspan class="fdesc" dx="6">所属班级（学生）</tspan></text>
+      <text x="100" y="263"><tspan class="fname">college</tspan><tspan class="fdesc" dx="6">所属院系（教师）</tspan></text>
+      <text x="100" y="287"><tspan class="fname">status</tspan><tspan class="fdesc" dx="6">1正常 / 0禁用</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：sys_class -->
+  <g>
+    <rect x="50" y="430" width="350" height="212" rx="8" class="card"/>
+    <path d="M50,438 Q50,430 58,430 L392,430 Q400,430 400,438 L400,466 L50,466 Z" fill="#DBEAFE"/>
+    <text x="64" y="453" class="tname" fill="#1E3A8A">sys_class</text>
+    <text x="153" y="453" class="tcname" fill="#1E3A8A">班级表</text>
+    <g>
+      <rect x="64" y="471" width="30" height="16" rx="4" class="pk"/><text x="79" y="483" class="kbtxt">PK</text>
+      <text x="100" y="483"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="100" y="507"><tspan class="fname">class_no</tspan><tspan class="fdesc" dx="6">班级编号</tspan></text>
+      <text x="100" y="531"><tspan class="fname">class_name</tspan><tspan class="fdesc" dx="6">班级名称</tspan></text>
+      <text x="100" y="555"><tspan class="fname">college</tspan><tspan class="fdesc" dx="6">所属学院</tspan></text>
+      <text x="100" y="579"><tspan class="fname">major</tspan><tspan class="fdesc" dx="6">专业</tspan></text>
+      <text x="100" y="603"><tspan class="fname">grade</tspan><tspan class="fdesc" dx="6">年级（如 2024）</tspan></text>
+      <text x="100" y="627"><tspan class="fname">student_count</tspan><tspan class="fdesc" dx="6">班级人数</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：course -->
+  <g>
+    <rect x="50" y="740" width="350" height="212" rx="8" class="card"/>
+    <path d="M50,748 Q50,740 58,740 L392,740 Q400,740 400,748 L400,776 L50,776 Z" fill="#DBEAFE"/>
+    <text x="64" y="763" class="tname" fill="#1E3A8A">course</text>
+    <text x="127" y="763" class="tcname" fill="#1E3A8A">课程表</text>
+    <g>
+      <rect x="64" y="781" width="30" height="16" rx="4" class="pk"/><text x="79" y="793" class="kbtxt">PK</text>
+      <text x="100" y="793"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="100" y="817"><tspan class="fname">course_code</tspan><tspan class="fdesc" dx="6">课程编号</tspan></text>
+      <text x="100" y="841"><tspan class="fname">course_name</tspan><tspan class="fdesc" dx="6">课程名称</tspan></text>
+      <text x="100" y="865"><tspan class="fname">semester</tspan><tspan class="fdesc" dx="6">学期（如 2026-2027-1）</tspan></text>
+      <rect x="64" y="877" width="30" height="16" rx="4" class="fk"/><text x="79" y="889" class="kbtxt">FK</text>
+      <text x="100" y="889"><tspan class="fname">teacher_id</tspan><tspan class="fdesc" dx="6">授课教师</tspan></text>
+      <rect x="64" y="901" width="30" height="16" rx="4" class="fk"/><text x="79" y="913" class="kbtxt">FK</text>
+      <text x="100" y="913"><tspan class="fname">class_id</tspan><tspan class="fdesc" dx="6">授课班级</tspan></text>
+      <text x="100" y="937"><tspan class="fname">credit</tspan><tspan class="fdesc" dx="6">学分</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：textbook -->
+  <g>
+    <rect x="520" y="90" width="350" height="260" rx="8" class="card"/>
+    <path d="M520,98 Q520,90 528,90 L862,90 Q870,90 870,98 L870,126 L520,126 Z" fill="#FEF3C7"/>
+    <text x="534" y="113" class="tname" fill="#92400E">textbook</text>
+    <text x="614" y="113" class="tcname" fill="#92400E">教材信息表</text>
+    <g>
+      <rect x="534" y="131" width="30" height="16" rx="4" class="pk"/><text x="549" y="143" class="kbtxt">PK</text>
+      <text x="570" y="143"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="570" y="167"><tspan class="fname">isbn</tspan><tspan class="fdesc" dx="6">ISBN（唯一）</tspan></text>
+      <text x="570" y="191"><tspan class="fname">title</tspan><tspan class="fdesc" dx="6">教材名称</tspan></text>
+      <text x="570" y="215"><tspan class="fname">publisher</tspan><tspan class="fdesc" dx="6">出版社 / 版次（核对对版）</tspan></text>
+      <text x="570" y="239"><tspan class="fname">price</tspan><tspan class="fdesc" dx="6">新书单价（旧书 = 50%）</tspan></text>
+      <text x="570" y="263"><tspan class="fname">new_stock</tspan><tspan class="fdesc" dx="6">新书在库库存</tspan></text>
+      <text x="570" y="287"><tspan class="fname">new_locked_stock</tspan><tspan class="fdesc" dx="6">新书已预占数量</tspan></text>
+      <text x="570" y="311"><tspan class="fname">used_stock</tspan><tspan class="fdesc" dx="6">旧书在库可用量</tspan></text>
+      <text x="570" y="335"><tspan class="fname">used_locked_stock</tspan><tspan class="fdesc" dx="6">旧书已预占数量</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：textbook_selection -->
+  <g>
+    <rect x="520" y="420" width="350" height="260" rx="8" class="card"/>
+    <path d="M520,428 Q520,420 528,420 L862,420 Q870,420 870,428 L870,456 L520,456 Z" fill="#FEF3C7"/>
+    <text x="534" y="443" class="tname" fill="#92400E">textbook_selection</text>
+    <text x="702" y="443" class="tcname" fill="#92400E">教材选用申请表</text>
+    <g>
+      <rect x="534" y="461" width="30" height="16" rx="4" class="pk"/><text x="549" y="473" class="kbtxt">PK</text>
+      <text x="570" y="473"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="534" y="485" width="30" height="16" rx="4" class="fk"/><text x="549" y="497" class="kbtxt">FK</text>
+      <text x="570" y="497"><tspan class="fname">course_id</tspan><tspan class="fdesc" dx="6">课程</tspan></text>
+      <rect x="534" y="509" width="30" height="16" rx="4" class="fk"/><text x="549" y="521" class="kbtxt">FK</text>
+      <text x="570" y="521"><tspan class="fname">textbook_id</tspan><tspan class="fdesc" dx="6">选用教材</tspan></text>
+      <rect x="534" y="533" width="30" height="16" rx="4" class="fk"/><text x="549" y="545" class="kbtxt">FK</text>
+      <text x="570" y="545"><tspan class="fname">teacher_id</tspan><tspan class="fdesc" dx="6">申报教师</tspan></text>
+      <rect x="534" y="557" width="30" height="16" rx="4" class="fk"/><text x="549" y="569" class="kbtxt">FK</text>
+      <text x="570" y="569"><tspan class="fname">class_id</tspan><tspan class="fdesc" dx="6">用书班级</tspan></text>
+      <text x="570" y="593"><tspan class="fname">semester</tspan><tspan class="fdesc" dx="6">学期</tspan></text>
+      <text x="570" y="617"><tspan class="fname">student_count</tspan><tspan class="fdesc" dx="6">预计用书人数</tspan></text>
+      <text x="570" y="641"><tspan class="fname">status</tspan><tspan class="fdesc" dx="6">0待审/1通过/2驳回/3撤回</tspan></text>
+      <text x="570" y="665"><tspan class="fname">reason</tspan><tspan class="fdesc" dx="6">选用理由</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：selection_review -->
+  <g>
+    <rect x="520" y="850" width="350" height="188" rx="8" class="card"/>
+    <path d="M520,858 Q520,850 528,850 L862,850 Q870,850 870,858 L870,886 L520,886 Z" fill="#FEF3C7"/>
+    <text x="534" y="873" class="tname" fill="#92400E">selection_review</text>
+    <text x="685" y="873" class="tcname" fill="#92400E">审核记录表</text>
+    <g>
+      <rect x="534" y="891" width="30" height="16" rx="4" class="pk"/><text x="549" y="903" class="kbtxt">PK</text>
+      <text x="570" y="903"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="534" y="915" width="30" height="16" rx="4" class="fk"/><text x="549" y="927" class="kbtxt">FK</text>
+      <text x="570" y="927"><tspan class="fname">selection_id</tspan><tspan class="fdesc" dx="6">选用申请</tspan></text>
+      <rect x="534" y="939" width="30" height="16" rx="4" class="fk"/><text x="549" y="951" class="kbtxt">FK</text>
+      <text x="570" y="951"><tspan class="fname">reviewer_id</tspan><tspan class="fdesc" dx="6">审核人</tspan></text>
+      <text x="570" y="975"><tspan class="fname">result</tspan><tspan class="fdesc" dx="6">1通过 / 2驳回</tspan></text>
+      <text x="570" y="999"><tspan class="fname">comment</tspan><tspan class="fdesc" dx="6">审核意见</tspan></text>
+      <text x="570" y="1023"><tspan class="fname">review_time</tspan><tspan class="fdesc" dx="6">审核时间</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：order_batch -->
+  <g>
+    <rect x="990" y="90" width="350" height="236" rx="8" class="card"/>
+    <path d="M990,98 Q990,90 998,90 L1332,90 Q1340,90 1340,98 L1340,126 L990,126 Z" fill="#DCFCE7"/>
+    <text x="1004" y="113" class="tname" fill="#166534">order_batch</text>
+    <text x="1111" y="113" class="tcname" fill="#166534">征订批次表</text>
+    <g>
+      <rect x="1004" y="131" width="30" height="16" rx="4" class="pk"/><text x="1019" y="143" class="kbtxt">PK</text>
+      <text x="1040" y="143"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="1040" y="167"><tspan class="fname">batch_no</tspan><tspan class="fdesc" dx="6">批次号（唯一）</tspan></text>
+      <text x="1040" y="191"><tspan class="fname">batch_name</tspan><tspan class="fdesc" dx="6">批次名称</tspan></text>
+      <text x="1040" y="215"><tspan class="fname">semester</tspan><tspan class="fdesc" dx="6">学期</tspan></text>
+      <text x="1040" y="239"><tspan class="fname">deadline</tspan><tspan class="fdesc" dx="6">确认截止时间</tspan></text>
+      <text x="1040" y="263"><tspan class="fname">status</tspan><tspan class="fdesc" dx="6">0草稿/1征订中/2已截止/3已完成</tspan></text>
+      <rect x="1004" y="275" width="30" height="16" rx="4" class="fk"/><text x="1019" y="287" class="kbtxt">FK</text>
+      <text x="1040" y="287"><tspan class="fname">creator_id</tspan><tspan class="fdesc" dx="6">创建人（教务）</tspan></text>
+      <text x="1040" y="311"><tspan class="fname">remark</tspan><tspan class="fdesc" dx="6">备注</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：order_item -->
+  <g>
+    <rect x="990" y="450" width="350" height="284" rx="8" class="card"/>
+    <path d="M990,458 Q990,450 998,450 L1332,450 Q1340,450 1340,458 L1340,486 L990,486 Z" fill="#DCFCE7"/>
+    <text x="1004" y="473" class="tname" fill="#166534">order_item</text>
+    <text x="1102" y="473" class="tcname" fill="#166534">征订明细表</text>
+    <g>
+      <rect x="1004" y="491" width="30" height="16" rx="4" class="pk"/><text x="1019" y="503" class="kbtxt">PK</text>
+      <text x="1040" y="503"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="1004" y="515" width="30" height="16" rx="4" class="fk"/><text x="1019" y="527" class="kbtxt">FK</text>
+      <text x="1040" y="527"><tspan class="fname">batch_id</tspan><tspan class="fdesc" dx="6">征订批次</tspan></text>
+      <rect x="1004" y="539" width="30" height="16" rx="4" class="fk"/><text x="1019" y="551" class="kbtxt">FK</text>
+      <text x="1040" y="551"><tspan class="fname">selection_id</tspan><tspan class="fdesc" dx="6">来源申请</tspan></text>
+      <text x="1040" y="575"><tspan class="fname">quantity</tspan><tspan class="fdesc" dx="6">需求数量</tspan></text>
+      <text x="1040" y="599"><tspan class="fname">use_old_qty</tspan><tspan class="fdesc" dx="6">旧书满足数量</tspan></text>
+      <text x="1040" y="623"><tspan class="fname">use_stock_qty</tspan><tspan class="fdesc" dx="6">新书库存满足数量</tspan></text>
+      <text x="1040" y="647"><tspan class="fname">purchase_qty</tspan><tspan class="fdesc" dx="6">需采购（自动算）</tspan></text>
+      <text x="1040" y="671"><tspan class="fname">unit_price</tspan><tspan class="fdesc" dx="6">新书单价快照</tspan></text>
+      <text x="1040" y="695"><tspan class="fname">amount</tspan><tspan class="fdesc" dx="6">金额（自动计算）</tspan></text>
+      <text x="1040" y="719"><tspan class="fname">status</tspan><tspan class="fdesc" dx="6">0待确认/1已确认/2已入库/3已发放</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：student_textbook -->
+  <g>
+    <rect x="990" y="820" width="350" height="260" rx="8" class="card"/>
+    <path d="M990,828 Q990,820 998,820 L1332,820 Q1340,820 1340,828 L1340,856 L990,856 Z" fill="#DCFCE7"/>
+    <text x="1004" y="843" class="tname" fill="#166534">student_textbook</text>
+    <text x="1155" y="843" class="tcname" fill="#166534">学生教材领用表</text>
+    <g>
+      <rect x="1004" y="861" width="30" height="16" rx="4" class="pk"/><text x="1019" y="873" class="kbtxt">PK</text>
+      <text x="1040" y="873"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="1004" y="885" width="30" height="16" rx="4" class="fk"/><text x="1019" y="897" class="kbtxt">FK</text>
+      <text x="1040" y="897"><tspan class="fname">order_item_id</tspan><tspan class="fdesc" dx="6">征订明细</tspan></text>
+      <rect x="1004" y="909" width="30" height="16" rx="4" class="fk"/><text x="1019" y="921" class="kbtxt">FK</text>
+      <text x="1040" y="921"><tspan class="fname">student_id</tspan><tspan class="fdesc" dx="6">学生</tspan></text>
+      <text x="1040" y="945"><tspan class="fname">book_type</tspan><tspan class="fdesc" dx="6">1新书 / 2旧书（半价）</tspan></text>
+      <text x="1040" y="969"><tspan class="fname">pay_status</tspan><tspan class="fdesc" dx="6">0未缴 / 1已缴</tspan></text>
+      <text x="1040" y="993"><tspan class="fname">pay_amount</tspan><tspan class="fdesc" dx="6">实缴金额</tspan></text>
+      <text x="1040" y="1017"><tspan class="fname">pay_time</tspan><tspan class="fdesc" dx="6">缴费时间</tspan></text>
+      <text x="1040" y="1041"><tspan class="fname">receive_status</tspan><tspan class="fdesc" dx="6">0未领 / 1已领</tspan></text>
+      <text x="1040" y="1065"><tspan class="fname">receive_time</tspan><tspan class="fdesc" dx="6">领书时间</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：inventory_record -->
+  <g>
+    <rect x="1460" y="450" width="350" height="260" rx="8" class="card"/>
+    <path d="M1460,458 Q1460,450 1468,450 L1802,450 Q1810,450 1810,458 L1810,486 L1460,486 Z" fill="#CCFBF1"/>
+    <text x="1474" y="473" class="tname" fill="#115E59">inventory_record</text>
+    <text x="1625" y="473" class="tcname" fill="#115E59">库存流水表</text>
+    <g>
+      <rect x="1474" y="491" width="30" height="16" rx="4" class="pk"/><text x="1489" y="503" class="kbtxt">PK</text>
+      <text x="1510" y="503"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="1474" y="515" width="30" height="16" rx="4" class="fk"/><text x="1489" y="527" class="kbtxt">FK</text>
+      <text x="1510" y="527"><tspan class="fname">textbook_id</tspan><tspan class="fdesc" dx="6">教材</tspan></text>
+      <text x="1510" y="551"><tspan class="fname">change_type</tspan><tspan class="fdesc" dx="6">类型 1–9（见图例）</tspan></text>
+      <text x="1510" y="575"><tspan class="fname">quantity</tspan><tspan class="fdesc" dx="6">变动数量（入正出负）</tspan></text>
+      <text x="1510" y="599"><tspan class="fname">before_stock</tspan><tspan class="fdesc" dx="6">变动前库存</tspan></text>
+      <text x="1510" y="623"><tspan class="fname">after_stock</tspan><tspan class="fdesc" dx="6">变动后库存</tspan></text>
+      <text x="1510" y="647"><tspan class="fname">ref_type / ref_id</tspan><tspan class="fdesc" dx="6">关联单据</tspan></text>
+      <rect x="1474" y="659" width="30" height="16" rx="4" class="fk"/><text x="1489" y="671" class="kbtxt">FK</text>
+      <text x="1510" y="671"><tspan class="fname">operator_id</tspan><tspan class="fdesc" dx="6">操作人</tspan></text>
+      <text x="1510" y="695"><tspan class="fname">remark</tspan><tspan class="fdesc" dx="6">备注</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：used_book_recycle（第 11 张） -->
+  <g>
+    <rect x="1900" y="450" width="350" height="260" rx="8" class="card"/>
+    <path d="M1900,458 Q1900,450 1908,450 L2242,450 Q2250,450 2250,458 L2250,486 L1900,486 Z" fill="#FCE7F3"/>
+    <text x="1914" y="473" class="tname" fill="#9D174D">used_book_recycle</text>
+    <text x="2084" y="473" class="tcname" fill="#9D174D">旧书回收表</text>
+    <g>
+      <rect x="1914" y="491" width="30" height="16" rx="4" class="pk"/><text x="1929" y="503" class="kbtxt">PK</text>
+      <text x="1950" y="503"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="1914" y="515" width="30" height="16" rx="4" class="fk"/><text x="1929" y="527" class="kbtxt">FK</text>
+      <text x="1950" y="527"><tspan class="fname">student_id</tspan><tspan class="fdesc" dx="6">交书学生</tspan></text>
+      <rect x="1914" y="539" width="30" height="16" rx="4" class="fk"/><text x="1929" y="551" class="kbtxt">FK</text>
+      <text x="1950" y="551"><tspan class="fname">textbook_id</tspan><tspan class="fdesc" dx="6">回收教材（对版）</tspan></text>
+      <text x="1950" y="575"><tspan class="fname">quantity</tspan><tspan class="fdesc" dx="6">回收数量</tspan></text>
+      <text x="1950" y="599"><tspan class="fname">recycle_price</tspan><tspan class="fdesc" dx="6">回收价（新书价 50%）</tspan></text>
+      <text x="1950" y="623"><tspan class="fname">check_result</tspan><tspan class="fdesc" dx="6">0待验/1合格/2-4退回</tspan></text>
+      <text x="1950" y="647"><tspan class="fname">remark</tspan><tspan class="fdesc" dx="6">验收备注</tspan></text>
+      <rect x="1914" y="659" width="30" height="16" rx="4" class="fk"/><text x="1929" y="671" class="kbtxt">FK</text>
+      <text x="1950" y="671"><tspan class="fname">handler_id</tspan><tspan class="fdesc" dx="6">验收教务</tspan></text>
+      <text x="1950" y="695"><tspan class="fname">check_time</tspan><tspan class="fdesc" dx="6">验收时间</tspan></text>
+    </g>
+  </g>
+
+  <!-- ================= 关系端点标注（1 / N） ================= -->
+  <!-- L1 -->
+  <text x="138" y="422" class="lbl">1</text>
+  <text x="138" y="322" class="lbl">N</text>
+  <!-- L2 -->
+  <text x="138" y="634" class="lbl">1</text>
+  <text x="138" y="734" class="lbl">N</text>
+  <!-- L3 -->
+  <text x="42" y="242" class="lbl2">1</text>
+  <text x="42" y="872" class="lbl2">N</text>
+  <!-- L4 -->
+  <text x="408" y="872" class="lbl">1</text>
+  <text x="514" y="636" class="lbl2">N</text>
+  <!-- L5 -->
+  <text x="608" y="368" class="lbl">1</text>
+  <text x="608" y="414" class="lbl">N</text>
+  <!-- L6 -->
+  <text x="408" y="164" class="lbl">1</text>
+  <text x="514" y="494" class="lbl2">N</text>
+  <!-- L7 -->
+  <text x="408" y="534" class="lbl">1</text>
+  <text x="514" y="606" class="lbl2">N</text>
+  <!-- L8 -->
+  <text x="608" y="696" class="lbl">1</text>
+  <text x="608" y="842" class="lbl">N</text>
+  <!-- L9 -->
+  <text x="42" y="272" class="lbl2">1</text>
+  <text x="648" y="1052" class="lbl">N</text>
+  <!-- L10 -->
+  <text x="878" y="498" class="lbl">1</text>
+  <text x="982" y="498" class="lbl2">N</text>
+  <!-- L11 -->
+  <text x="1068" y="342" class="lbl">1</text>
+  <text x="1068" y="442" class="lbl">N</text>
+  <!-- L12 -->
+  <text x="286" y="86" class="lbl">1</text>
+  <text x="1142" y="86" class="lbl2">N</text>
+  <!-- L13 -->
+  <text x="1068" y="752" class="lbl">1</text>
+  <text x="1068" y="812" class="lbl">N</text>
+  <!-- L14 -->
+  <text x="332" y="78" class="lbl2">1</text>
+  <text x="1180" y="1112" class="lbl">N</text>
+  <!-- L15 -->
+  <text x="710" y="80" class="lbl">1</text>
+  <text x="1452" y="512" class="lbl2">N</text>
+  <!-- L16 -->
+  <text x="408" y="242" class="lbl">1</text>
+  <text x="1508" y="442" class="lbl">N</text>
+  <!-- L17 -->
+  <text x="848" y="368" class="lbl">1</text>
+  <text x="1968" y="442" class="lbl">N</text>
+  <!-- L18 -->
+  <text x="16" y="212" class="lbl">1</text>
+  <text x="1958" y="726" class="lbl">N</text>
+  <text x="1500" y="1141" font-size="11.5" fill="#64748B">student_id / handler_id → sys_user</text>
+
+  <!-- ================= 图例 ================= -->
+  <g>
+    <rect x="1460" y="760" width="760" height="324" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="1478" y="792" font-size="16" font-weight="bold" fill="#334155">图例</text>
+
+    <rect x="1478" y="806" width="30" height="16" rx="4" class="pk"/><text x="1493" y="818" class="kbtxt">PK</text>
+    <text x="1514" y="818" font-size="13" fill="#334155">主键</text>
+    <rect x="1572" y="806" width="30" height="16" rx="4" class="fk"/><text x="1587" y="818" class="kbtxt">FK</text>
+    <text x="1608" y="818" font-size="13" fill="#334155">外键（逻辑关联）</text>
+
+    <line x1="1478" y1="846" x2="1528" y2="846" class="w1"/>
+    <text x="1538" y="851" font-size="13" fill="#334155">1 : N 一对多关系（1 端 → N 端）</text>
+
+    <line x1="1478" y1="874" x2="1528" y2="874" class="w2"/>
+    <text x="1538" y="879" font-size="13" fill="#334155">引用 sys_user 的审核 / 创建 / 操作 / 验收 / 交书学生字段</text>
+
+    <rect x="1478" y="898" width="14" height="14" rx="3" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text x="1498" y="910" font-size="12.5" fill="#334155">用户 / 班级 / 课程</text>
+    <rect x="1618" y="898" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#FCD34D"/>
+    <text x="1638" y="910" font-size="12.5" fill="#334155">教材与选用审核</text>
+    <rect x="1778" y="898" width="14" height="14" rx="3" fill="#FCE7F3" stroke="#F9A8D4"/>
+    <text x="1798" y="910" font-size="12.5" fill="#334155">旧书回收</text>
+
+    <rect x="1478" y="922" width="14" height="14" rx="3" fill="#DCFCE7" stroke="#86EFAC"/>
+    <text x="1498" y="934" font-size="12.5" fill="#334155">征订与领用</text>
+    <rect x="1618" y="922" width="14" height="14" rx="3" fill="#CCFBF1" stroke="#5EEAD4"/>
+    <text x="1638" y="934" font-size="12.5" fill="#334155">库存流水</text>
+
+    <text x="1478" y="960" font-size="12.5" fill="#64748B">MySQL 8.0 · 11 张表 · 不建物理外键，由业务层保证引用</text>
+    <text x="1478" y="982" font-size="12.5" fill="#64748B">新书可用 = new_stock − new_locked_stock；旧书可用 = used_stock − used_locked_stock</text>
+    <text x="1478" y="1004" font-size="12.5" fill="#64748B">生成明细：quantity = use_old_qty（旧书）+ use_stock_qty（新书库存）+ purchase_qty（采购）</text>
+    <text x="1478" y="1026" font-size="12.5" fill="#64748B">库存流水类型：1采购入 2发放出 3盘亏 4盘盈 5退货 6预占 7释放 8旧书回收 9旧书报废</text>
+    <text x="1478" y="1054" font-size="12.5" fill="#64748B">旧书只发给选旧书的同学、新书只发给选新书的同学，互不顶替；旧书售价 = 新书价 50%，回收价同</text>
+    <text x="1478" y="1076" font-size="12.5" fill="#64748B">回收验收：0待验 1合格（入 used_stock 记流水8）2不对版 3盗版 4成色不达标（退回）</text>
+  </g>
+</svg>
+</body>
+</html>

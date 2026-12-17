@@ -1,0 +1,34 @@
+# ---------- Java / Maven ----------
+target/
+*.class
+*.jar
+*.war
+*.log
+
+# ---------- IDEA / Eclipse ----------
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.settings/
+.classpath
+.project
+
+# ---------- 前端 Node / Vite ----------
+node_modules/
+dist/
+.vite/
+*.local
+
+# ---------- 本地配置（数据库密码等不要提交） ----------
+application-local.yml
+application-local.properties
+.env
+
+# ---------- 系统文件 ----------
+.DS_Store
+Thumbs.db
+
+# ---------- 个人作业（不属于本项目） ----------
+平时作业/
