@@ -79,14 +79,19 @@ public interface TextbookSelectionMapper {
     TextbookSelection selectById(@Param("id") Long id);
 
     @Select("""
+            <script>
             SELECT COUNT(*) AS total,
                    COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0) AS pending,
                    COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0) AS approved,
                    COALESCE(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), 0) AS rejected,
                    COALESCE(SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END), 0) AS withdrawn
             FROM textbook_selection
+            <where>
+                <if test="teacherId != null">teacher_id = #{teacherId}</if>
+            </where>
+            </script>
             """)
-    SelectionStatsVO selectStats();
+    SelectionStatsVO selectStats(@Param("teacherId") Long teacherId);
 
     @Select("<script>" + VO_COLUMNS + PAGE_FROM + REVIEW_JOIN + " WHERE s.id = #{id}</script>")
     SelectionVO selectVoById(@Param("id") Long id);

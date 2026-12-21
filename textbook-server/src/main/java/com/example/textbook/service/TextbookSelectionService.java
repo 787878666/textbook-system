@@ -51,7 +51,11 @@ public class TextbookSelectionService {
     }
 
     public SelectionStatsVO adminStats() {
-        return selectionMapper.selectStats();
+        return selectionMapper.selectStats(null);
+    }
+
+    public SelectionStatsVO teacherStats() {
+        return selectionMapper.selectStats(UserContext.getUserId());
     }
 
     public List<CourseOptionVO> courseOptions() {

@@ -1,6 +1,54 @@
 <template>
   <div class="page-card">
     <el-card shadow="never">
+      <div class="stats-row">
+        <button
+          type="button"
+          class="stat-item"
+          :class="{ active: query.status === null }"
+          @click="filterByStatus(null)"
+        >
+          <span class="stat-label">全部申报</span>
+          <strong class="stat-value">{{ stats.total }}</strong>
+        </button>
+        <button
+          type="button"
+          class="stat-item stat-pending"
+          :class="{ active: query.status === 0 }"
+          @click="filterByStatus(0)"
+        >
+          <span class="stat-label">待审核</span>
+          <strong class="stat-value">{{ stats.pending }}</strong>
+        </button>
+        <button
+          type="button"
+          class="stat-item stat-approved"
+          :class="{ active: query.status === 1 }"
+          @click="filterByStatus(1)"
+        >
+          <span class="stat-label">已通过</span>
+          <strong class="stat-value">{{ stats.approved }}</strong>
+        </button>
+        <button
+          type="button"
+          class="stat-item stat-rejected"
+          :class="{ active: query.status === 2 }"
+          @click="filterByStatus(2)"
+        >
+          <span class="stat-label">已驳回</span>
+          <strong class="stat-value">{{ stats.rejected }}</strong>
+        </button>
+        <button
+          type="button"
+          class="stat-item stat-withdrawn"
+          :class="{ active: query.status === 3 }"
+          @click="filterByStatus(3)"
+        >
+          <span class="stat-label">已撤回</span>
+          <strong class="stat-value">{{ stats.withdrawn }}</strong>
+        </button>
+      </div>
+
       <el-form :inline="true" :model="query" class="query-form" @submit.prevent>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 130px" @change="handleSearch">
@@ -213,6 +261,7 @@ const STATUS_OPTIONS = [
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
+const stats = reactive({ total: 0, pending: 0, approved: 0, rejected: 0, withdrawn: 0 })
 const courses = ref([])
 const textbooks = ref([])
 const classes = ref([])
@@ -292,6 +341,21 @@ async function fetchList() {
   }
 }
 
+async function fetchStats() {
+  try {
+    const data = await request.get('/teacher/selections/stats')
+    Object.assign(stats, {
+      total: data.total || 0,
+      pending: data.pending || 0,
+      approved: data.approved || 0,
+      rejected: data.rejected || 0,
+      withdrawn: data.withdrawn || 0
+    })
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
 async function fetchOptions() {
   try {
     const [courseData, bookData, classData] = await Promise.all([
@@ -312,6 +376,12 @@ async function fetchOptions() {
 }
 
 function handleSearch() {
+  query.page = 1
+  fetchList()
+}
+
+function filterByStatus(status) {
+  query.status = status
   query.page = 1
   fetchList()
 }
@@ -427,6 +497,7 @@ async function submitForm() {
     formVisible.value = false
     query.page = 1
     fetchList()
+    fetchStats()
   } catch {
     // 错误提示由请求拦截器统一处理
   } finally {
@@ -448,6 +519,7 @@ async function handleWithdraw(row) {
     await request.put(`/teacher/selections/${row.id}/withdraw`)
     ElMessage.success('已撤回申报')
     fetchList()
+    fetchStats()
   } catch {
     // 错误提示由请求拦截器统一处理
   }
@@ -455,11 +527,65 @@ async function handleWithdraw(row) {
 
 onMounted(async () => {
   await fetchOptions()
-  await fetchList()
+  await Promise.all([fetchList(), fetchStats()])
 })
 </script>
 
 <style scoped>
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #ebeef5;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 4px 20px 8px;
+  border: 0;
+  border-left: 1px solid #ebeef5;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+.stat-item:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.stat-item:hover {
+  background: #f8fafc;
+}
+.stat-item.active {
+  border-bottom-color: #409eff;
+}
+.stat-label {
+  color: #909399;
+  font-size: 13px;
+  line-height: 18px;
+}
+.stat-value {
+  color: #303133;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 30px;
+}
+.stat-pending .stat-value {
+  color: #d48806;
+}
+.stat-approved .stat-value {
+  color: #389e0d;
+}
+.stat-rejected .stat-value {
+  color: #cf1322;
+}
+.stat-withdrawn .stat-value {
+  color: #7a7f87;
+}
 .query-form {
   margin-bottom: 2px;
 }

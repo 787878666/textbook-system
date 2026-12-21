@@ -5,6 +5,7 @@ import com.example.textbook.common.Result;
 import com.example.textbook.dto.SelectionDTO;
 import com.example.textbook.service.TextbookSelectionService;
 import com.example.textbook.vo.CourseOptionVO;
+import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
 import com.example.textbook.vo.TextbookOptionVO;
 import jakarta.validation.Valid;
@@ -36,6 +37,11 @@ public class TeacherSelectionController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return Result.ok(selectionService.teacherPage(status, semester, keyword, page, size));
+    }
+
+    @GetMapping("/stats")
+    public Result<SelectionStatsVO> stats() {
+        return Result.ok(selectionService.teacherStats());
     }
 
     @GetMapping("/{id}")
