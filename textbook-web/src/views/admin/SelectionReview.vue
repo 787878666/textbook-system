@@ -1,6 +1,29 @@
 <template>
   <div class="page-card">
     <el-card shadow="never">
+      <div class="stats-row">
+        <div class="stat-item">
+          <span class="stat-label">全部申报</span>
+          <strong class="stat-value">{{ stats.total }}</strong>
+        </div>
+        <div class="stat-item stat-pending">
+          <span class="stat-label">待审核</span>
+          <strong class="stat-value">{{ stats.pending }}</strong>
+        </div>
+        <div class="stat-item stat-approved">
+          <span class="stat-label">已通过</span>
+          <strong class="stat-value">{{ stats.approved }}</strong>
+        </div>
+        <div class="stat-item stat-rejected">
+          <span class="stat-label">已驳回</span>
+          <strong class="stat-value">{{ stats.rejected }}</strong>
+        </div>
+        <div class="stat-item stat-withdrawn">
+          <span class="stat-label">已撤回</span>
+          <strong class="stat-value">{{ stats.withdrawn }}</strong>
+        </div>
+      </div>
+
       <el-form :inline="true" :model="query" @submit.prevent>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 130px" @change="handleSearch">
@@ -195,6 +218,7 @@ const STATUS_OPTIONS = [
 const loading = ref(false)
 const list = ref([])
 const total = ref(0)
+const stats = reactive({ total: 0, pending: 0, approved: 0, rejected: 0, withdrawn: 0 })
 const query = reactive({ status: null, semester: '', keyword: '', page: 1, size: 10 })
 
 const reviewVisible = ref(false)
@@ -249,6 +273,21 @@ async function fetchList() {
   }
 }
 
+async function fetchStats() {
+  try {
+    const data = await request.get('/admin/selections/stats')
+    Object.assign(stats, {
+      total: data.total || 0,
+      pending: data.pending || 0,
+      approved: data.approved || 0,
+      rejected: data.rejected || 0,
+      withdrawn: data.withdrawn || 0
+    })
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
 function handleSearch() {
   query.page = 1
   fetchList()
@@ -299,6 +338,7 @@ async function submitReview() {
     ElMessage.success(reviewForm.result === 1 ? '审核已通过' : '申报已驳回')
     reviewVisible.value = false
     fetchList()
+    fetchStats()
   } catch {
     // 错误提示由请求拦截器统一处理
   } finally {
@@ -320,10 +360,55 @@ async function openHistory(row) {
   }
 }
 
-onMounted(fetchList)
+onMounted(() => {
+  fetchList()
+  fetchStats()
+})
 </script>
 
 <style scoped>
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #ebeef5;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 20px;
+  border-left: 1px solid #ebeef5;
+}
+.stat-item:first-child {
+  padding-left: 0;
+  border-left: none;
+}
+.stat-label {
+  color: #909399;
+  font-size: 13px;
+  line-height: 18px;
+}
+.stat-value {
+  color: #303133;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 30px;
+}
+.stat-pending .stat-value {
+  color: #d48806;
+}
+.stat-approved .stat-value {
+  color: #389e0d;
+}
+.stat-rejected .stat-value {
+  color: #cf1322;
+}
+.stat-withdrawn .stat-value {
+  color: #7a7f87;
+}
 .pager {
   margin-top: 14px;
   display: flex;

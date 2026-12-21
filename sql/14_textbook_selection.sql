@@ -101,7 +101,8 @@ CREATE TABLE textbook_selection (
   PRIMARY KEY (id),
   KEY idx_teacher_status (teacher_id, status),
   KEY idx_course_sem (course_id, semester),
-  KEY idx_status (status)
+  KEY idx_status (status),
+  UNIQUE KEY uk_selection_course_class_sem (course_id, class_id, semester)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='教材选用申请表';
 
 -- 6. 审核记录表 -----------------------------------------------

@@ -6,6 +6,7 @@ import com.example.textbook.dto.ReviewDTO;
 import com.example.textbook.service.SelectionReviewService;
 import com.example.textbook.service.TextbookSelectionService;
 import com.example.textbook.vo.ReviewVO;
+import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,6 +41,11 @@ public class AdminSelectionController {
     @GetMapping("/{id}")
     public Result<SelectionVO> detail(@PathVariable Long id) {
         return Result.ok(selectionService.adminDetail(id));
+    }
+
+    @GetMapping("/stats")
+    public Result<SelectionStatsVO> stats() {
+        return Result.ok(selectionService.adminStats());
     }
 
     @GetMapping("/{id}/reviews")

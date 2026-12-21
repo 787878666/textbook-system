@@ -2,6 +2,7 @@ package com.example.textbook.mapper;
 
 import com.example.textbook.dto.SelectionDTO;
 import com.example.textbook.entity.TextbookSelection;
+import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Options;
@@ -76,6 +77,16 @@ public interface TextbookSelectionMapper {
 
     @Select("SELECT * FROM textbook_selection WHERE id = #{id}")
     TextbookSelection selectById(@Param("id") Long id);
+
+    @Select("""
+            SELECT COUNT(*) AS total,
+                   COALESCE(SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END), 0) AS pending,
+                   COALESCE(SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END), 0) AS approved,
+                   COALESCE(SUM(CASE WHEN status = 2 THEN 1 ELSE 0 END), 0) AS rejected,
+                   COALESCE(SUM(CASE WHEN status = 3 THEN 1 ELSE 0 END), 0) AS withdrawn
+            FROM textbook_selection
+            """)
+    SelectionStatsVO selectStats();
 
     @Select("<script>" + VO_COLUMNS + PAGE_FROM + REVIEW_JOIN + " WHERE s.id = #{id}</script>")
     SelectionVO selectVoById(@Param("id") Long id);

@@ -10,9 +10,11 @@ import com.example.textbook.mapper.SelectionReferenceMapper;
 import com.example.textbook.mapper.SysClassMapper;
 import com.example.textbook.mapper.TextbookSelectionMapper;
 import com.example.textbook.vo.CourseOptionVO;
+import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
 import com.example.textbook.vo.TextbookOptionVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,6 +50,10 @@ public class TextbookSelectionService {
         return requireDetail(id);
     }
 
+    public SelectionStatsVO adminStats() {
+        return selectionMapper.selectStats();
+    }
+
     public List<CourseOptionVO> courseOptions() {
         return referenceMapper.selectTeacherCourses(UserContext.getUserId());
     }
@@ -68,7 +74,11 @@ public class TextbookSelectionService {
         selection.setSemester(normalized.getSemester());
         selection.setStudentCount(normalized.getStudentCount());
         selection.setReason(normalized.getReason());
-        selectionMapper.insert(selection);
+        try {
+            selectionMapper.insert(selection);
+        } catch (DuplicateKeyException e) {
+            throw new BizException(400, "该课程、班级和学期已存在申报记录");
+        }
         return selection.getId();
     }
 
@@ -86,7 +96,12 @@ public class TextbookSelectionService {
             throw new BizException(400, "已通过的申报不能修改");
         }
         SelectionDTO normalized = validateAndNormalize(dto, teacherId, id);
-        int updated = selectionMapper.resubmit(id, teacherId, normalized);
+        int updated;
+        try {
+            updated = selectionMapper.resubmit(id, teacherId, normalized);
+        } catch (DuplicateKeyException e) {
+            throw new BizException(400, "该课程、班级和学期已存在申报记录");
+        }
         if (updated == 0) {
             throw new BizException(400, "申报状态已变化，请刷新后重试");
         }
