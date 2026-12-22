@@ -44,6 +44,18 @@ const routes = [
         meta: { roles: ['TEACHER'], title: '教材选用申报' }
       },
       {
+        path: 'admin/order-batches',
+        name: 'AdminOrderBatches',
+        component: () => import('@/views/admin/OrderBatchManage.vue'),
+        meta: { roles: ['ADMIN'], title: '征订批次管理' }
+      },
+      {
+        path: 'student/textbooks',
+        name: 'StudentTextbooks',
+        component: () => import('@/views/student/MyTextbooks.vue'),
+        meta: { roles: ['STUDENT'], title: '我的教材' }
+      },
+      {
         path: '403',
         name: 'Forbidden',
         component: () => import('@/views/Forbidden.vue'),
