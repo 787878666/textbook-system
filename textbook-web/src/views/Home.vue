@@ -3,7 +3,11 @@
     <el-card>
       <h2>欢迎，{{ store.realName || store.username }}</h2>
       <p>当前身份：{{ roleLabel }}</p>
-      <p class="tip">当前已完成：登录认证、用户与班级管理、教师教材选用申报、教务审核。征订与旧书回收模块由后续成员继续补充。</p>
+      <template v-if="store.role === 'STUDENT'">
+        <p class="tip">可申请回收多种教材，查看验收进度和收款记录。</p>
+        <el-button type="primary" @click="$router.push({ name: 'MyRecycles' })">我的旧书回收</el-button>
+      </template>
+      <p v-else class="tip">请从左侧菜单选择要办理的业务。</p>
     </el-card>
   </div>
 </template>

@@ -66,6 +66,7 @@ public class OrderBatchService {
     private final StudentTextbookMapper studentTextbookMapper;
     private final OrderReferenceMapper referenceMapper;
     private final OrderTextbookStockMapper stockMapper;
+    private final InventoryService inventoryService;
     private final OrderInventoryRecordMapper recordMapper;
 
     // ------------------------------------------------------------------ 查询
@@ -410,21 +411,11 @@ public class OrderBatchService {
     }
 
     /**
-     * 明细确认到货入库（实际采购入库流水由 D 模块的库存模块记录，这里只推进状态）。
+     * 同一事务内确认整单到货、增加采购实物库存并记流水。
      */
     @Transactional(rollbackFor = Exception.class)
     public void stockInItem(Long batchId, Long itemId) {
-        OrderBatch batch = requireBatch(batchId);
-        if (batch.getStatus() == null || batch.getStatus() < BATCH_OPEN) {
-            throw new BizException(400, "批次发布后才能确认到货");
-        }
-        OrderItem item = requireItem(batchId, itemId);
-        if (item.getStatus() != null && item.getStatus() >= ITEM_STOCKED) {
-            throw new BizException(400, "该明细已确认到货");
-        }
-        if (itemMapper.updateStatusForward(itemId, ITEM_STOCKED) == 0) {
-            throw new BizException(400, "明细状态已变化，请刷新后重试");
-        }
+        inventoryService.confirmArrival(batchId, itemId);
     }
 
     // ------------------------------------------------------------------ 发放

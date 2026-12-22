@@ -12,11 +12,11 @@
 ## 目录结构
 
 ```
-Java-train-demo/
-├─ sql/                     建表脚本（textbook_db，11 张表）
+textbook-system/
+├─ sql/                     11 张基础表，D 模块升级后共 13 张
 ├─ docs/                    ER 关系图等文档
-├─ textbook-server/         Spring Boot 后端（待创建）
-└─ textbook-web/            Vue3 前端（待创建）
+├─ textbook-server/         Spring Boot 后端（JDK 21）
+└─ textbook-web/            Vue3 前端
 ```
 
 ## 角色与流程
@@ -29,8 +29,8 @@ Java-train-demo/
 ## 数据库
 
 - 库名：`textbook_db`，字符集 utf8mb4
-- 建表脚本：`sql/14_textbook_selection.sql`（11 张表）
-- 在 Navicat / MySQL 命令行中执行该脚本即可
+- 新库先执行 `sql/14_textbook_selection.sql`，已有基础表的库跳过此步。
+- 使用 D 模块前在同一库执行 [17_inventory_recycle.sql](sql/17_inventory_recycle.sql)。该脚本可重复执行，保留原数据。
 
 ## 四人分工
 
@@ -39,7 +39,13 @@ Java-train-demo/
 | A | 登录认证、sys_user / sys_class、前端脚手架与路由权限 |
 | B | textbook_selection / selection_review（教师申报 + 教务审核） |
 | C | order_batch / order_item / student_textbook（征订测算、学生选新/旧、缴费领书） |
-| D | textbook / inventory_record / used_book_recycle（教材库存、旧书验收、流水统计） |
+| D | textbook / inventory_record / recycle_order / recycle_order_item / used_book_recycle（教材库存、旧书验收、流水统计） |
+
+## D 模块 · 教材库存与旧书回收
+
+教务通过「教材与库存管理」「旧书回收管理」「库存流水管理」维护书目、验收、登记模拟付款和查账。学生通过「我的旧书回收」提交多种教材、修改或撤销待验收申请、查询到账记录。
+
+详见 [D 模块说明](docs/D模块说明.md)。采购入库沿用 C 的「确认到货」按钮，由 `InventoryService.confirmArrival` 在同一个事务内确认明细、更新新书库存并记录流水。
 
 ## B 模块：教材选用申报与教务审核
 
@@ -95,7 +101,7 @@ source sql/16_selection_unique_guard.sql;
 ## 启动方式（成员 A 已搭建）
 
 ### 1. 数据库
-用 Navicat 或命令行执行 `sql/14_textbook_selection.sql` 创建 `textbook_db`。默认连接 `localhost:3306`、用户 `root`、空密码；
+用 Navicat 或命令行按上方「数据库」步骤初始化并升级 `textbook_db`。默认连接 `localhost:3306`、用户 `root`、空密码；
 如果本机 MySQL 有密码，启动后端前设置环境变量：
 
 ```powershell

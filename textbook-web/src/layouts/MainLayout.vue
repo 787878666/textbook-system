@@ -3,7 +3,7 @@
     <el-aside width="220px" class="aside">
       <div class="logo">教材征订系统</div>
       <el-menu :default-active="route.path" router class="menu">
-        <el-menu-item v-for="m in menus" :key="m.path" :index="m.path">
+        <el-menu-item v-for="m in visibleMenus" :key="m.path" :index="m.path">
           {{ m.title }}
         </el-menu-item>
       </el-menu>
@@ -29,12 +29,20 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { ROLE_LABELS } from '@/utils/auth'
+import { inventoryRoutes } from '@/router/inventory'
 
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
 
 const roleLabel = computed(() => ROLE_LABELS[store.role] || store.role)
+
+// 保留原有角色菜单，仅追加该角色有权访问的 D 模块入口。
+const visibleMenus = computed(() => [
+  ...menus.value,
+  ...inventoryRoutes.filter(r => r.meta.roles.includes(store.role))
+    .map(r => ({ path: '/' + r.path, title: r.meta.title }))
+])
 
 const menus = computed(() => {
   if (store.role === 'ADMIN') {

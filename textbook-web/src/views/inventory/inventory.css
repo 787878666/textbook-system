@@ -1,0 +1,44 @@
+.inventory-page .toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.inventory-page .pager {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  overflow-x: auto;
+}
+.inventory-page .muted, .inventory-dialog .muted {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.inventory-page .book-name { color: var(--el-text-color-primary); font-weight: 500; }
+.inventory-page .amount, .inventory-dialog .amount {
+  font-weight: 600;
+  color: var(--el-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+.inventory-dialog { max-width: 94vw; }
+.inventory-dialog .el-dialog__body { padding-top: 12px; }
+.inventory-dialog .summary-line {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.inventory-dialog .summary-line strong { font-size: 19px; }
+.inventory-dialog .el-descriptions { margin-bottom: 16px; }
+.inventory-dialog .el-form-item { margin-bottom: 20px; }
+.inventory-page .el-form--inline .el-form-item { margin-right: 18px; }
+.inventory-page .el-form--inline .el-input { width: 225px; }
+.inventory-page .el-form--inline .el-select { width: 152px; }
+.inventory-page .el-table th.el-table__cell { background: #f8fafc; color: var(--el-text-color-regular); }
+.inventory-page .el-button.is-link + .el-button.is-link { margin-left: 9px; }

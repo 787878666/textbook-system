@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { homePath } from '@/utils/auth'
+import { inventoryRoutes } from './inventory'
 
 const routes = [
   {
@@ -13,6 +14,7 @@ const routes = [
     component: () => import('@/layouts/MainLayout.vue'),
     redirect: () => homePath(localStorage.getItem('role')),
     children: [
+      ...inventoryRoutes,
       {
         path: 'home',
         name: 'Home',
