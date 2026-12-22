@@ -2,9 +2,11 @@ package com.example.textbook.controller;
 
 import com.example.textbook.common.PageResult;
 import com.example.textbook.common.Result;
+import com.example.textbook.dto.BatchReviewDTO;
 import com.example.textbook.dto.ReviewDTO;
 import com.example.textbook.service.SelectionReviewService;
 import com.example.textbook.service.TextbookSelectionService;
+import com.example.textbook.vo.BatchReviewResultVO;
 import com.example.textbook.vo.ReviewVO;
 import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
@@ -51,6 +53,11 @@ public class AdminSelectionController {
     @GetMapping("/{id}/reviews")
     public Result<List<ReviewVO>> reviews(@PathVariable Long id) {
         return Result.ok(reviewService.history(id));
+    }
+
+    @PostMapping("/batch-review")
+    public Result<BatchReviewResultVO> batchReview(@Valid @RequestBody BatchReviewDTO dto) {
+        return Result.ok(reviewService.batchReview(dto));
     }
 
     @PostMapping("/{id}/review")
