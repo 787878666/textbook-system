@@ -9,6 +9,16 @@
 - 前端：Vue3 + Vite + Element Plus + axios + vue-router
 - 版本控制：Git + GitHub（main 分支 + feature 分支）
 
+## 文档目录
+
+- 需求分析与系统设计：[docs/需求分析与系统设计.md](docs/需求分析与系统设计.md)
+- 用例图：[docs/usecase_diagram.html](docs/usecase_diagram.html)（图片：[usecase_diagram.png](docs/usecase_diagram.png)）
+- 功能结构图：[docs/function_structure.html](docs/function_structure.html)（图片：[function_structure.png](docs/function_structure.png)）
+- ER 图：[docs/er_diagram.html](docs/er_diagram.html)（图片：[er_diagram.png](docs/er_diagram.png)）
+- 模块说明：[C 模块](docs/C模块说明.md)｜[D 模块](docs/D模块说明.md)
+- 测试报告：[docs/测试报告.md](docs/测试报告.md)
+- 部署与操作手册：[docs/部署与操作手册.md](docs/部署与操作手册.md)
+
 ## 目录结构
 
 ```

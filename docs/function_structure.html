@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  svg{display:block;}
+  .title{font-size:30px;font-weight:bold;fill:#0F172A;}
+  .sub{font-size:16px;fill:#64748B;}
+  .root{fill:#1E293B;stroke:#0F172A;stroke-width:2;}
+  .root-text{font-size:22px;font-weight:bold;fill:#ffffff;text-anchor:middle;dominant-baseline:middle;}
+  .mod{stroke-width:2;}
+  .mod-text{font-size:16px;font-weight:bold;text-anchor:middle;dominant-baseline:middle;}
+  .fn{fill:#ffffff;stroke-width:1.6;}
+  .fn-text{font-size:14px;fill:#0F172A;text-anchor:middle;dominant-baseline:middle;}
+  .link{stroke:#64748B;stroke-width:1.8;fill:none;}
+  .note{font-size:14px;fill:#64748B;}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="2500" height="820" viewBox="0 0 2500 820" font-family="'Microsoft YaHei','SimHei','PingFang SC',sans-serif">
+  <rect x="0" y="0" width="2500" height="820" fill="#ffffff"/>
+  <text x="50" y="48" class="title">高校教材选用与征订管理系统 · 功能结构图</text>
+  <text x="1160" y="48" class="sub">（A 登录与权限 / B 教师申报与教务审核 / C 征订批次与学生选书 / D 教材库存与旧书回收）</text>
+
+  <!-- 根节点 -->
+  <rect x="980" y="68" width="540" height="58" rx="10" class="root"/>
+  <text x="1250" y="97" class="root-text">高校教材选用与征订管理系统</text>
+
+  <!-- 一级模块连接 -->
+  <path d="M1250,126 L1250,148 M170,148 L2330,148" class="link"/>
+  <path d="M170,148 L170,170 M440,148 L440,170 M710,148 L710,170 M980,148 L980,170 M1250,148 L1250,170 M1520,148 L1520,170 M1790,148 L1790,170 M2060,148 L2060,170 M2330,148 L2330,170" class="link"/>
+
+  <!-- M1 登录与权限 -->
+  <rect x="45" y="170" width="250" height="64" rx="8" class="mod" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="170" y="202" class="mod-text" fill="#1E3A8A">登录认证与权限控制</text>
+  <path d="M170,234 L170,300" class="link"/>
+  <rect x="45" y="300" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="170" y="323" class="fn-text">账号登录 / 退出登录</text>
+  <rect x="45" y="366" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="170" y="389" class="fn-text">当前登录用户信息</text>
+  <rect x="45" y="432" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="170" y="455" class="fn-text">JWT 与角色权限拦截</text>
+  <rect x="45" y="498" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="170" y="521" class="fn-text">默认管理员初始化</text>
+
+  <!-- M2 用户与班级 -->
+  <rect x="315" y="170" width="250" height="64" rx="8" class="mod" fill="#DBEAFE" stroke="#2563EB"/>
+  <text x="440" y="202" class="mod-text" fill="#1E3A8A">用户与班级管理</text>
+  <path d="M440,234 L440,300" class="link"/>
+  <rect x="315" y="300" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="440" y="323" class="fn-text">用户分页 / 新增</text>
+  <rect x="315" y="366" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="440" y="389" class="fn-text">用户编辑 / 重置密码</text>
+  <rect x="315" y="432" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="440" y="455" class="fn-text">班级新增 / 修改 / 删除</text>
+  <rect x="315" y="498" width="250" height="46" rx="6" class="fn" stroke="#93C5FD"/><text x="440" y="521" class="fn-text">班级下拉选项</text>
+
+  <!-- M3 教师申报 -->
+  <rect x="585" y="170" width="250" height="64" rx="8" class="mod" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="710" y="202" class="mod-text" fill="#92400E">教师教材选用申报</text>
+  <path d="M710,234 L710,300" class="link"/>
+  <rect x="585" y="300" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="710" y="323" class="fn-text">本人课程 / 教材选项</text>
+  <rect x="585" y="366" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="710" y="389" class="fn-text">新增 / 编辑申报</text>
+  <rect x="585" y="432" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="710" y="455" class="fn-text">撤回 / 重新提交</text>
+  <rect x="585" y="498" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="710" y="521" class="fn-text">申报统计与快捷筛选</text>
+  <rect x="585" y="564" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="710" y="587" class="fn-text">查看审核意见</text>
+
+  <!-- M4 教务审核 -->
+  <rect x="855" y="170" width="250" height="64" rx="8" class="mod" fill="#FEF3C7" stroke="#D97706"/>
+  <text x="980" y="202" class="mod-text" fill="#92400E">教务教材选用审核</text>
+  <path d="M980,234 L980,300" class="link"/>
+  <rect x="855" y="300" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="980" y="323" class="fn-text">申报分页与条件筛选</text>
+  <rect x="855" y="366" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="980" y="389" class="fn-text">单条通过 / 驳回</text>
+  <rect x="855" y="432" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="980" y="455" class="fn-text">批量审核（事务）</text>
+  <rect x="855" y="498" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="980" y="521" class="fn-text">审核记录查询</text>
+  <rect x="855" y="564" width="250" height="46" rx="6" class="fn" stroke="#FCD34D"/><text x="980" y="587" class="fn-text">审核数量统计</text>
+
+  <!-- M5 征订批次 -->
+  <rect x="1125" y="170" width="250" height="64" rx="8" class="mod" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="1250" y="202" class="mod-text" fill="#166534">征订批次管理</text>
+  <path d="M1250,234 L1250,300" class="link"/>
+  <rect x="1125" y="300" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="323" class="fn-text">新建草稿批次</text>
+  <rect x="1125" y="366" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="389" class="fn-text">候选申请 / 征订测算</text>
+  <rect x="1125" y="432" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="455" class="fn-text">调整需求数量 / 明细</text>
+  <rect x="1125" y="498" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="521" class="fn-text">发布并预占库存</text>
+  <rect x="1125" y="564" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="587" class="fn-text">截止 / 完成并释放预占</text>
+  <rect x="1125" y="630" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1250" y="653" class="fn-text">确认到货入库</text>
+
+  <!-- M6 学生选书 -->
+  <rect x="1395" y="170" width="250" height="64" rx="8" class="mod" fill="#DCFCE7" stroke="#16A34A"/>
+  <text x="1520" y="202" class="mod-text" fill="#166534">学生选书与缴费领书</text>
+  <path d="M1520,234 L1520,300" class="link"/>
+  <rect x="1395" y="300" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1520" y="323" class="fn-text">查看本班可选征订明细</text>
+  <rect x="1395" y="366" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1520" y="389" class="fn-text">选择新书 / 旧书</text>
+  <rect x="1395" y="432" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1520" y="455" class="fn-text">未缴费改选 / 取消</text>
+  <rect x="1395" y="498" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1520" y="521" class="fn-text">模拟缴费 / 查看记录</text>
+  <rect x="1395" y="564" width="250" height="46" rx="6" class="fn" stroke="#86EFAC"/><text x="1520" y="587" class="fn-text">教务单个 / 批量发放</text>
+
+  <!-- M7 教材库存 -->
+  <rect x="1665" y="170" width="250" height="64" rx="8" class="mod" fill="#FCE7F3" stroke="#DB2777"/>
+  <text x="1790" y="202" class="mod-text" fill="#9D174D">教材与库存管理</text>
+  <path d="M1790,234 L1790,300" class="link"/>
+  <rect x="1665" y="300" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="1790" y="323" class="fn-text">教材新增 / 编辑</text>
+  <rect x="1665" y="366" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="1790" y="389" class="fn-text">教材启用 / 停用</text>
+  <rect x="1665" y="432" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="1790" y="455" class="fn-text">新书 / 旧书库存统计</text>
+  <rect x="1665" y="498" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="1790" y="521" class="fn-text">在库 / 预占 / 可用量</text>
+
+  <!-- M8 旧书回收 -->
+  <rect x="1935" y="170" width="250" height="64" rx="8" class="mod" fill="#FCE7F3" stroke="#DB2777"/>
+  <text x="2060" y="202" class="mod-text" fill="#9D174D">旧书回收管理</text>
+  <path d="M2060,234 L2060,300" class="link"/>
+  <rect x="1935" y="300" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="2060" y="323" class="fn-text">学生申请 / 教务代登记</text>
+  <rect x="1935" y="366" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="2060" y="389" class="fn-text">修改 / 撤销待验申请</text>
+  <rect x="1935" y="432" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="2060" y="455" class="fn-text">旧书验收（四种结果）</text>
+  <rect x="1935" y="498" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="2060" y="521" class="fn-text">模拟付款登记</text>
+  <rect x="1935" y="564" width="250" height="46" rx="6" class="fn" stroke="#F9A8D4"/><text x="2060" y="587" class="fn-text">回收进度 / 收益统计</text>
+
+  <!-- M9 库存流水 -->
+  <rect x="2205" y="170" width="250" height="64" rx="8" class="mod" fill="#CCFBF1" stroke="#0D9488"/>
+  <text x="2330" y="202" class="mod-text" fill="#115E59">库存流水与对账</text>
+  <path d="M2330,234 L2330,300" class="link"/>
+  <rect x="2205" y="300" width="250" height="46" rx="6" class="fn" stroke="#5EEAD4"/><text x="2330" y="323" class="fn-text">流水分页与条件筛选</text>
+  <rect x="2205" y="366" width="250" height="46" rx="6" class="fn" stroke="#5EEAD4"/><text x="2330" y="389" class="fn-text">入库 / 出库统计</text>
+  <rect x="2205" y="432" width="250" height="46" rx="6" class="fn" stroke="#5EEAD4"/><text x="2330" y="455" class="fn-text">关联单据 / 回收单查看</text>
+  <rect x="2205" y="498" width="250" height="46" rx="6" class="fn" stroke="#5EEAD4"/><text x="2330" y="521" class="fn-text">SQL 只读库存对账</text>
+
+  <!-- 图例与说明 -->
+  <line x1="50" y1="732" x2="110" y2="732" class="link"/>
+  <text x="122" y="737" class="note">层级关系：系统 → 业务模块 → 功能项；功能项与 A/B/C/D 模块负责范围一一对应。</text>
+  <text x="50" y="766" class="note">公共支撑：Spring Boot + MyBatis + MySQL 8 + JWT 权限 + Vue3/Element Plus；库存流水类型 1–12，其中 6/7/10/11 仅记可用量变化。</text>
+</svg>
+</body>
+</html>

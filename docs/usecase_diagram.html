@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  html,body{margin:0;padding:0;background:#ffffff;}
+  svg{display:block;}
+  .title{font-size:30px;font-weight:bold;fill:#0F172A;}
+  .sub{font-size:16px;fill:#64748B;}
+  .boundary{fill:#F8FAFC;stroke:#475569;stroke-width:2.2;rx:18;}
+  .band-title{font-size:18px;font-weight:bold;fill:#334155;}
+  .band-student{fill:#EFF6FF;stroke:#93C5FD;stroke-width:1.5;}
+  .band-teacher{fill:#FEFCE8;stroke:#FCD34D;stroke-width:1.5;}
+  .band-admin{fill:#ECFDF5;stroke:#86EFAC;stroke-width:1.5;}
+  .band-common{fill:#F1F5F9;stroke:#CBD5E1;stroke-width:1.5;}
+  .uc{fill:#ffffff;stroke:#334155;stroke-width:1.8;}
+  .uc-text{font-size:16px;fill:#0F172A;text-anchor:middle;dominant-baseline:middle;}
+  .actor{fill:none;stroke:#0F172A;stroke-width:2.6;stroke-linecap:round;}
+  .actor-head{fill:#ffffff;stroke:#0F172A;stroke-width:2.6;}
+  .actor-name{font-size:18px;font-weight:bold;fill:#0F172A;text-anchor:middle;}
+  .assoc{stroke:#64748B;stroke-width:1.7;fill:none;stroke-linejoin:round;}
+  .note{font-size:14px;fill:#64748B;}
+  .dash{stroke:#94A3B8;stroke-width:1.4;stroke-dasharray:6 5;fill:none;}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="2440" height="1560" viewBox="0 0 2440 1560" font-family="'Microsoft YaHei','SimHei','PingFang SC',sans-serif">
+  <rect x="0" y="0" width="2440" height="1560" fill="#ffffff"/>
+  <text x="50" y="52" class="title">高校教材选用与征订管理系统 · 用例图</text>
+  <text x="50" y="82" class="sub">系统角色：学生 / 教师 / 教务管理员；所有角色均需先登录系统，由系统按角色开放对应功能。</text>
+
+  <!-- 系统边界 -->
+  <rect x="330" y="105" width="2020" height="1400" class="boundary" rx="18"/>
+  <text x="355" y="140" font-size="22" font-weight="bold" fill="#334155">高校教材选用与征订管理系统</text>
+
+  <!-- 分区背景 -->
+  <rect x="360" y="160" width="1960" height="96" rx="10" class="band-common"/>
+  <rect x="360" y="275" width="1960" height="355" rx="10" class="band-student"/>
+  <rect x="360" y="650" width="1960" height="270" rx="10" class="band-teacher"/>
+  <rect x="360" y="940" width="1960" height="500" rx="10" class="band-admin"/>
+
+  <!-- 分区标题 -->
+  <text x="385" y="190" class="band-title" fill="#475569">公共用例（所有角色）</text>
+  <text x="385" y="306" class="band-title" fill="#1D4ED8">学生用例</text>
+  <text x="385" y="682" class="band-title" fill="#A16207">教师用例</text>
+  <text x="385" y="974" class="band-title" fill="#15803D">教务管理员用例</text>
+
+  <!-- 公共用例 -->
+  <ellipse cx="830" cy="205" rx="190" ry="30" class="uc"/>
+  <text x="830" y="205" class="uc-text">登录 / 退出系统</text>
+  <ellipse cx="1300" cy="205" rx="190" ry="30" class="uc"/>
+  <text x="1300" y="205" class="uc-text">查看当前用户与权限</text>
+  <text x="1620" y="210" class="note">未登录只能访问登录页；越权访问返回 403</text>
+
+  <!-- 学生关联线（总线 + 垂直分支） -->
+  <path d="M220,455 L320,455 L320,350 L2100,350" class="assoc"/>
+  <path d="M220,455 L320,455 L320,575 L2100,575" class="assoc"/>
+  <path d="M640,350 L640,368 M1070,350 L1070,368 M1500,350 L1500,368 M1930,350 L1930,368" class="assoc"/>
+  <path d="M640,575 L640,557 M1070,575 L1070,557 M1500,575 L1500,557 M1930,575 L1930,557" class="assoc"/>
+
+  <!-- 学生用例第一行 -->
+  <ellipse cx="640" cy="405" rx="175" ry="37" class="uc"/><text x="640" y="405" class="uc-text">查看可选征订明细</text>
+  <ellipse cx="1070" cy="405" rx="175" ry="37" class="uc"/><text x="1070" y="405" class="uc-text">选择新书 / 旧书</text>
+  <ellipse cx="1500" cy="405" rx="175" ry="37" class="uc"/><text x="1500" y="405" class="uc-text">模拟缴费</text>
+  <ellipse cx="1930" cy="405" rx="175" ry="37" class="uc"/><text x="1930" y="405" class="uc-text">改选 / 取消选书</text>
+  <!-- 学生用例第二行 -->
+  <ellipse cx="640" cy="520" rx="175" ry="37" class="uc"/><text x="640" y="520" class="uc-text">查看我的教材 / 领书状态</text>
+  <ellipse cx="1070" cy="520" rx="175" ry="37" class="uc"/><text x="1070" y="520" class="uc-text">提交旧书回收申请</text>
+  <ellipse cx="1500" cy="520" rx="175" ry="37" class="uc"/><text x="1500" y="520" class="uc-text">修改 / 撤销待验申请</text>
+  <ellipse cx="1930" cy="520" rx="175" ry="37" class="uc"/><text x="1930" y="520" class="uc-text">查询回收进度与收益</text>
+
+  <!-- 教师关联线 -->
+  <path d="M220,790 L320,790 L320,733 L2100,733" class="assoc"/>
+  <path d="M640,733 L640,748 M1090,733 L1090,748 M1540,733 L1540,748 M1990,733 L1990,748" class="assoc"/>
+
+  <!-- 教师用例 -->
+  <ellipse cx="640" cy="790" rx="178" ry="39" class="uc"/><text x="640" y="790" class="uc-text">查看本人课程与申报统计</text>
+  <ellipse cx="1090" cy="790" rx="178" ry="39" class="uc"/><text x="1090" y="790" class="uc-text">新增 / 编辑教材选用申报</text>
+  <ellipse cx="1540" cy="790" rx="178" ry="39" class="uc"/><text x="1540" y="790" class="uc-text">撤回 / 重新提交申报</text>
+  <ellipse cx="1990" cy="790" rx="178" ry="39" class="uc"/><text x="1990" y="790" class="uc-text">查看审核记录与意见</text>
+  <text x="385" y="885" class="note">教师只能查看和操作本人的教材选用申报；同一课程、班级、学期不能重复申报。</text>
+
+  <!-- 教务关联线 -->
+  <path d="M220,1190 L320,1190 L320,1005 L2100,1005" class="assoc"/>
+  <path d="M220,1190 L320,1190 L320,1340 L2100,1340" class="assoc"/>
+  <path d="M560,1005 L560,1024 M920,1005 L920,1024 M1280,1005 L1280,1024 M1640,1005 L1640,1024 M2000,1005 L2000,1024" class="assoc"/>
+  <path d="M560,1340 L560,1296 M920,1340 L920,1296 M1280,1340 L1280,1296 M1640,1340 L1640,1296 M2000,1340 L2000,1296" class="assoc"/>
+
+  <!-- 教务用例第一行 -->
+  <ellipse cx="560" cy="1060" rx="160" ry="36" class="uc"/><text x="560" y="1060" class="uc-text">用户 / 班级管理</text>
+  <ellipse cx="920" cy="1060" rx="160" ry="36" class="uc"/><text x="920" y="1060" class="uc-text">审核选用申报</text>
+  <ellipse cx="1280" cy="1060" rx="160" ry="36" class="uc"/><text x="1280" y="1060" class="uc-text">教材信息与库存管理</text>
+  <ellipse cx="1640" cy="1060" rx="160" ry="36" class="uc"/><text x="1640" y="1060" class="uc-text">新建批次并测算</text>
+  <ellipse cx="2000" cy="1060" rx="160" ry="36" class="uc"/><text x="2000" y="1060" class="uc-text">发布 / 截止 / 完成批次</text>
+  <!-- 教务用例第二行 -->
+  <ellipse cx="560" cy="1260" rx="160" ry="36" class="uc"/><text x="560" y="1260" class="uc-text">确认到货入库</text>
+  <ellipse cx="920" cy="1260" rx="160" ry="36" class="uc"/><text x="920" y="1260" class="uc-text">发放学生教材</text>
+  <ellipse cx="1280" cy="1260" rx="160" ry="36" class="uc"/><text x="1280" y="1260" class="uc-text">代登记旧书回收</text>
+  <ellipse cx="1640" cy="1260" rx="160" ry="36" class="uc"/><text x="1640" y="1260" class="uc-text">旧书验收与模拟付款</text>
+  <ellipse cx="2000" cy="1260" rx="160" ry="36" class="uc"/><text x="2000" y="1260" class="uc-text">库存流水与统计</text>
+  <text x="385" y="1408" class="note">教务管理员还包含：审核记录查询、批量审核事务、发放名单查看、库存对账（SQL）；教材停用后教师不能新选，但学生仍可回收。</text>
+
+  <!-- 学生角色 -->
+  <g>
+    <circle cx="170" cy="392" r="26" class="actor-head"/>
+    <path d="M170,418 L170,505 M120,452 L220,452 M170,505 L125,568 M170,505 L215,568" class="actor"/>
+    <text x="170" y="600" class="actor-name">学生</text>
+  </g>
+  <!-- 教师角色 -->
+  <g>
+    <circle cx="170" cy="727" r="26" class="actor-head"/>
+    <path d="M170,753 L170,840 M120,787 L220,787 M170,840 L125,903 M170,840 L215,903" class="actor"/>
+    <text x="170" y="935" class="actor-name">教师</text>
+  </g>
+  <!-- 教务角色 -->
+  <g>
+    <circle cx="170" cy="1127" r="26" class="actor-head"/>
+    <path d="M170,1153 L170,1240 M120,1187 L220,1187 M170,1240 L125,1303 M170,1240 L215,1303" class="actor"/>
+    <text x="170" y="1335" class="actor-name">教务管理员</text>
+  </g>
+
+  <!-- 图例 -->
+  <g>
+    <line x1="1640" y1="1472" x2="1690" y2="1472" class="assoc"/>
+    <text x="1700" y="1477" class="note">角色与用例的关联（角色可执行该用例）</text>
+    <text x="360" y="1540" class="note">说明：用例按角色分区展示；一个角色可关联多条用例，同一用例可能涉及多个业务模块。</text>
+  </g>
+</svg>
+</body>
+</html>
