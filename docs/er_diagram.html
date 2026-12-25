@@ -20,15 +20,15 @@
 </style>
 </head>
 <body>
-<svg xmlns="http://www.w3.org/2000/svg" width="2340" height="1180" viewBox="0 0 2340 1180" font-family="'Microsoft YaHei','SimHei','PingFang SC',sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2820" height="1260" viewBox="0 0 2820 1260" font-family="'Microsoft YaHei','SimHei','PingFang SC',sans-serif">
   <defs>
     <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
       <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0F172A" flood-opacity="0.10"/>
     </filter>
   </defs>
 
-  <rect x="0" y="0" width="2340" height="1180" fill="#ffffff"/>
-  <text x="50" y="44" font-size="28" font-weight="bold" fill="#0F172A">高校教材选用与征订管理系统 · ER 关系图（含旧书回收）</text>
+  <rect x="0" y="0" width="2820" height="1260" fill="#ffffff"/>
+  <text x="50" y="44" font-size="28" font-weight="bold" fill="#0F172A">高校教材选用与征订管理系统 · ER 关系图（13 张表 · 含库存与旧书回收）</text>
 
   <!-- ================= 关系连线（先画线，后画卡片，让线端自然压到卡片边界） ================= -->
   <!-- L1 sys_class 1 : N sys_user -->
@@ -66,7 +66,13 @@
   <!-- L17 textbook 1 : N used_book_recycle（textbook_id） -->
   <path d="M840,350 L840,404 L1960,404 L1960,450" class="w1"/>
   <!-- L18 sys_user 1 : N used_book_recycle（student_id / handler_id）底部走廊 -->
-  <path d="M50,220 L10,220 L10,1148 L1950,1148 L1950,710" class="w2"/>
+  <path d="M50,220 L10,220 L10,1198 L1950,1198 L1950,750" class="w2"/>
+  <!-- L19 sys_user 1 : N recycle_order（student_id / creator_id / handler_id / payer_id） -->
+  <path d="M50,180 L14,180 L14,1160 L2325,1160 L2325,390 L2350,390" class="w2"/>
+  <!-- L20 recycle_order 1 : N recycle_order_item（order_id） -->
+  <path d="M2540,466 L2540,740" class="w1"/>
+  <!-- L21 recycle_order_item 1 : N used_book_recycle（recycle_item_id） -->
+  <path d="M2350,820 L2305,820 L2305,650 L2250,650" class="w1"/>
 
   <!-- ================= 卡片：sys_user ================= -->
   <g>
@@ -264,7 +270,7 @@
       <text x="1510" y="503"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
       <rect x="1474" y="515" width="30" height="16" rx="4" class="fk"/><text x="1489" y="527" class="kbtxt">FK</text>
       <text x="1510" y="527"><tspan class="fname">textbook_id</tspan><tspan class="fdesc" dx="6">教材</tspan></text>
-      <text x="1510" y="551"><tspan class="fname">change_type</tspan><tspan class="fdesc" dx="6">类型 1–9（见图例）</tspan></text>
+      <text x="1510" y="551"><tspan class="fname">change_type</tspan><tspan class="fdesc" dx="6">类型 1–12（见图例）</tspan></text>
       <text x="1510" y="575"><tspan class="fname">quantity</tspan><tspan class="fdesc" dx="6">变动数量（入正出负）</tspan></text>
       <text x="1510" y="599"><tspan class="fname">before_stock</tspan><tspan class="fdesc" dx="6">变动前库存</tspan></text>
       <text x="1510" y="623"><tspan class="fname">after_stock</tspan><tspan class="fdesc" dx="6">变动后库存</tspan></text>
@@ -275,9 +281,9 @@
     </g>
   </g>
 
-  <!-- 卡片：used_book_recycle（第 11 张） -->
+  <!-- 卡片：used_book_recycle（旧书验收结果） -->
   <g>
-    <rect x="1900" y="450" width="350" height="260" rx="8" class="card"/>
+    <rect x="1900" y="450" width="350" height="300" rx="8" class="card"/>
     <path d="M1900,458 Q1900,450 1908,450 L2242,450 Q2250,450 2250,458 L2250,486 L1900,486 Z" fill="#FCE7F3"/>
     <text x="1914" y="473" class="tname" fill="#9D174D">used_book_recycle</text>
     <text x="2084" y="473" class="tcname" fill="#9D174D">旧书回收表</text>
@@ -295,6 +301,58 @@
       <rect x="1914" y="659" width="30" height="16" rx="4" class="fk"/><text x="1929" y="671" class="kbtxt">FK</text>
       <text x="1950" y="671"><tspan class="fname">handler_id</tspan><tspan class="fdesc" dx="6">验收教务</tspan></text>
       <text x="1950" y="695"><tspan class="fname">check_time</tspan><tspan class="fdesc" dx="6">验收时间</tspan></text>
+      <rect x="1914" y="707" width="30" height="16" rx="4" class="fk"/><text x="1929" y="719" class="kbtxt">FK</text>
+      <text x="1950" y="719"><tspan class="fname">recycle_item_id</tspan><tspan class="fdesc" dx="6">关联回收明细</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：recycle_order（第 12 张） -->
+  <g>
+    <rect x="2350" y="90" width="380" height="376" rx="8" class="card"/>
+    <path d="M2350,98 Q2350,90 2358,90 L2722,90 Q2730,90 2730,98 L2730,126 L2350,126 Z" fill="#FCE7F3"/>
+    <text x="2364" y="113" class="tname" fill="#9D174D">recycle_order</text>
+    <text x="2528" y="113" class="tcname" fill="#9D174D">旧书回收申请单</text>
+    <g>
+      <rect x="2364" y="131" width="30" height="16" rx="4" class="pk"/><text x="2379" y="143" class="kbtxt">PK</text>
+      <text x="2400" y="143"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <text x="2400" y="167"><tspan class="fname">order_no</tspan><tspan class="fdesc" dx="6">回收单号（唯一）</tspan></text>
+      <rect x="2364" y="179" width="30" height="16" rx="4" class="fk"/><text x="2379" y="191" class="kbtxt">FK</text>
+      <text x="2400" y="191"><tspan class="fname">student_id</tspan><tspan class="fdesc" dx="6">交书学生</tspan></text>
+      <rect x="2364" y="203" width="30" height="16" rx="4" class="fk"/><text x="2379" y="215" class="kbtxt">FK</text>
+      <text x="2400" y="215"><tspan class="fname">creator_id</tspan><tspan class="fdesc" dx="6">创建人（学生/教务）</tspan></text>
+      <text x="2400" y="239"><tspan class="fname">status</tspan><tspan class="fdesc" dx="6">0待验 1待付 2完成 3不合格 4撤销</tspan></text>
+      <text x="2400" y="263"><tspan class="fname">estimated_amount</tspan><tspan class="fdesc" dx="6">申请预计金额</tspan></text>
+      <text x="2400" y="287"><tspan class="fname">actual_amount</tspan><tspan class="fdesc" dx="6">合格金额</tspan></text>
+      <rect x="2364" y="299" width="30" height="16" rx="4" class="fk"/><text x="2379" y="311" class="kbtxt">FK</text>
+      <text x="2400" y="311"><tspan class="fname">handler_id</tspan><tspan class="fdesc" dx="6">验收教务</tspan></text>
+      <text x="2400" y="335"><tspan class="fname">check_time</tspan><tspan class="fdesc" dx="6">验收时间</tspan></text>
+      <text x="2400" y="359"><tspan class="fname">pay_method</tspan><tspan class="fdesc" dx="6">模拟付款方式</tspan></text>
+      <rect x="2364" y="371" width="30" height="16" rx="4" class="fk"/><text x="2379" y="383" class="kbtxt">FK</text>
+      <text x="2400" y="383"><tspan class="fname">payer_id</tspan><tspan class="fdesc" dx="6">付款登记人</tspan></text>
+      <text x="2400" y="407"><tspan class="fname">pay_time</tspan><tspan class="fdesc" dx="6">付款时间</tspan></text>
+      <text x="2400" y="431"><tspan class="fname">create_time</tspan><tspan class="fdesc" dx="6">申请时间</tspan></text>
+    </g>
+  </g>
+
+  <!-- 卡片：recycle_order_item（第 13 张） -->
+  <g>
+    <rect x="2350" y="740" width="380" height="280" rx="8" class="card"/>
+    <path d="M2350,748 Q2350,740 2358,740 L2722,740 Q2730,740 2730,748 L2730,776 L2350,776 Z" fill="#FCE7F3"/>
+    <text x="2364" y="763" class="tname" fill="#9D174D">recycle_order_item</text>
+    <text x="2568" y="763" class="tcname" fill="#9D174D">回收明细</text>
+    <g>
+      <rect x="2364" y="781" width="30" height="16" rx="4" class="pk"/><text x="2379" y="793" class="kbtxt">PK</text>
+      <text x="2400" y="793"><tspan class="fname">id</tspan><tspan class="fdesc" dx="6">主键</tspan></text>
+      <rect x="2364" y="805" width="30" height="16" rx="4" class="fk"/><text x="2379" y="817" class="kbtxt">FK</text>
+      <text x="2400" y="817"><tspan class="fname">order_id</tspan><tspan class="fdesc" dx="6">所属回收申请</tspan></text>
+      <rect x="2364" y="829" width="30" height="16" rx="4" class="fk"/><text x="2379" y="841" class="kbtxt">FK</text>
+      <text x="2400" y="841"><tspan class="fname">textbook_id</tspan><tspan class="fdesc" dx="6">回收教材</tspan></text>
+      <text x="2400" y="865"><tspan class="fname">isbn</tspan><tspan class="fdesc" dx="6">申请时 ISBN 快照</tspan></text>
+      <text x="2400" y="889"><tspan class="fname">title</tspan><tspan class="fdesc" dx="6">教材名称快照</tspan></text>
+      <text x="2400" y="913"><tspan class="fname">edition</tspan><tspan class="fdesc" dx="6">版次快照</tspan></text>
+      <text x="2400" y="937"><tspan class="fname">quantity</tspan><tspan class="fdesc" dx="6">申请数量</tspan></text>
+      <text x="2400" y="961"><tspan class="fname">recycle_price</tspan><tspan class="fdesc" dx="6">回收单价（新书 50%）</tspan></text>
+      <text x="2400" y="985"><tspan class="fname">pending_student_id</tspan><tspan class="fdesc" dx="6">待验占用（唯一索引）</tspan></text>
     </g>
   </g>
 
@@ -352,43 +410,54 @@
   <text x="1968" y="442" class="lbl">N</text>
   <!-- L18 -->
   <text x="16" y="212" class="lbl">1</text>
-  <text x="1958" y="726" class="lbl">N</text>
-  <text x="1500" y="1141" font-size="11.5" fill="#64748B">student_id / handler_id → sys_user</text>
+  <text x="1958" y="770" class="lbl">N</text>
+  <text x="1500" y="1216" font-size="11.5" fill="#64748B">student_id / handler_id → sys_user</text>
+  <!-- L19 -->
+  <text x="24" y="174" class="lbl">1</text>
+  <text x="2344" y="382" class="lbl2">N</text>
+  <text x="1600" y="1178" font-size="11.5" fill="#64748B">student_id / creator_id / handler_id / payer_id → sys_user</text>
+  <!-- L20 -->
+  <text x="2548" y="486" class="lbl">1</text>
+  <text x="2548" y="730" class="lbl">N</text>
+  <!-- L21 -->
+  <text x="2322" y="812" class="lbl">1</text>
+  <text x="2258" y="642" class="lbl">N</text>
 
   <!-- ================= 图例 ================= -->
   <g>
-    <rect x="1460" y="760" width="760" height="324" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
-    <text x="1478" y="792" font-size="16" font-weight="bold" fill="#334155">图例</text>
+    <rect x="1460" y="780" width="760" height="356" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="1478" y="812" font-size="16" font-weight="bold" fill="#334155">图例</text>
 
-    <rect x="1478" y="806" width="30" height="16" rx="4" class="pk"/><text x="1493" y="818" class="kbtxt">PK</text>
-    <text x="1514" y="818" font-size="13" fill="#334155">主键</text>
-    <rect x="1572" y="806" width="30" height="16" rx="4" class="fk"/><text x="1587" y="818" class="kbtxt">FK</text>
-    <text x="1608" y="818" font-size="13" fill="#334155">外键（逻辑关联）</text>
+    <rect x="1478" y="826" width="30" height="16" rx="4" class="pk"/><text x="1493" y="838" class="kbtxt">PK</text>
+    <text x="1514" y="838" font-size="13" fill="#334155">主键</text>
+    <rect x="1572" y="826" width="30" height="16" rx="4" class="fk"/><text x="1587" y="838" class="kbtxt">FK</text>
+    <text x="1608" y="838" font-size="13" fill="#334155">外键（逻辑关联）</text>
 
-    <line x1="1478" y1="846" x2="1528" y2="846" class="w1"/>
-    <text x="1538" y="851" font-size="13" fill="#334155">1 : N 一对多关系（1 端 → N 端）</text>
+    <line x1="1478" y1="866" x2="1528" y2="866" class="w1"/>
+    <text x="1538" y="871" font-size="13" fill="#334155">1 : N 一对多关系（1 端 → N 端）</text>
 
-    <line x1="1478" y1="874" x2="1528" y2="874" class="w2"/>
-    <text x="1538" y="879" font-size="13" fill="#334155">引用 sys_user 的审核 / 创建 / 操作 / 验收 / 交书学生字段</text>
+    <line x1="1478" y1="894" x2="1528" y2="894" class="w2"/>
+    <text x="1538" y="899" font-size="13" fill="#334155">引用 sys_user 的审核 / 创建 / 操作 / 验收 / 交书 / 付款字段</text>
 
-    <rect x="1478" y="898" width="14" height="14" rx="3" fill="#DBEAFE" stroke="#93C5FD"/>
-    <text x="1498" y="910" font-size="12.5" fill="#334155">用户 / 班级 / 课程</text>
-    <rect x="1618" y="898" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#FCD34D"/>
-    <text x="1638" y="910" font-size="12.5" fill="#334155">教材与选用审核</text>
-    <rect x="1778" y="898" width="14" height="14" rx="3" fill="#FCE7F3" stroke="#F9A8D4"/>
-    <text x="1798" y="910" font-size="12.5" fill="#334155">旧书回收</text>
+    <rect x="1478" y="918" width="14" height="14" rx="3" fill="#DBEAFE" stroke="#93C5FD"/>
+    <text x="1498" y="930" font-size="12.5" fill="#334155">用户 / 班级 / 课程</text>
+    <rect x="1618" y="918" width="14" height="14" rx="3" fill="#FEF3C7" stroke="#FCD34D"/>
+    <text x="1638" y="930" font-size="12.5" fill="#334155">教材与选用审核</text>
+    <rect x="1778" y="918" width="14" height="14" rx="3" fill="#FCE7F3" stroke="#F9A8D4"/>
+    <text x="1798" y="930" font-size="12.5" fill="#334155">旧书回收申请 / 验收</text>
 
-    <rect x="1478" y="922" width="14" height="14" rx="3" fill="#DCFCE7" stroke="#86EFAC"/>
-    <text x="1498" y="934" font-size="12.5" fill="#334155">征订与领用</text>
-    <rect x="1618" y="922" width="14" height="14" rx="3" fill="#CCFBF1" stroke="#5EEAD4"/>
-    <text x="1638" y="934" font-size="12.5" fill="#334155">库存流水</text>
+    <rect x="1478" y="942" width="14" height="14" rx="3" fill="#DCFCE7" stroke="#86EFAC"/>
+    <text x="1498" y="954" font-size="12.5" fill="#334155">征订与领用</text>
+    <rect x="1618" y="942" width="14" height="14" rx="3" fill="#CCFBF1" stroke="#5EEAD4"/>
+    <text x="1638" y="954" font-size="12.5" fill="#334155">库存流水</text>
 
-    <text x="1478" y="960" font-size="12.5" fill="#64748B">MySQL 8.0 · 11 张表 · 不建物理外键，由业务层保证引用</text>
-    <text x="1478" y="982" font-size="12.5" fill="#64748B">新书可用 = new_stock − new_locked_stock；旧书可用 = used_stock − used_locked_stock</text>
-    <text x="1478" y="1004" font-size="12.5" fill="#64748B">生成明细：quantity = use_old_qty（旧书）+ use_stock_qty（新书库存）+ purchase_qty（采购）</text>
-    <text x="1478" y="1026" font-size="12.5" fill="#64748B">库存流水类型：1采购入 2发放出 3盘亏 4盘盈 5退货 6预占 7释放 8旧书回收 9旧书报废</text>
-    <text x="1478" y="1054" font-size="12.5" fill="#64748B">旧书只发给选旧书的同学、新书只发给选新书的同学，互不顶替；旧书售价 = 新书价 50%，回收价同</text>
-    <text x="1478" y="1076" font-size="12.5" fill="#64748B">回收验收：0待验 1合格（入 used_stock 记流水8）2不对版 3盗版 4成色不达标（退回）</text>
+    <text x="1478" y="984" font-size="12.5" fill="#64748B">MySQL 8.0 · 13 张表 · 不建物理外键，由业务层保证引用</text>
+    <text x="1478" y="1006" font-size="12.5" fill="#64748B">新书可用 = new_stock − new_locked_stock；旧书可用 = used_stock − used_locked_stock</text>
+    <text x="1478" y="1028" font-size="12.5" fill="#64748B">生成明细：quantity = use_old_qty（旧书）+ use_stock_qty（新书库存）+ purchase_qty（采购）</text>
+    <text x="1478" y="1050" font-size="12.5" fill="#64748B">库存流水：1采购入 2新书发放出 3盘亏 4盘盈 5退货 6新书预占 7新书预占释放 8旧书回收</text>
+    <text x="1478" y="1072" font-size="12.5" fill="#64748B">9旧书报废 10旧书预占 11旧书预占释放 12旧书发放出库（预占类记可用量）</text>
+    <text x="1478" y="1100" font-size="12.5" fill="#64748B">旧书只发给选旧书的同学、新书只发给选新书的同学，互不顶替；旧书售价 = 新书价 50%，回收价同</text>
+    <text x="1478" y="1122" font-size="12.5" fill="#64748B">回收验收：0待验 1合格（入 used_stock 记流水8）2不对版 3盗版 4成色不达标（退回）</text>
   </g>
 </svg>
 </body>

@@ -179,9 +179,9 @@ CREATE TABLE student_textbook (
 CREATE TABLE inventory_record (
   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
   textbook_id  BIGINT UNSIGNED NOT NULL COMMENT '教材（textbook.id）',
-  change_type  TINYINT      NOT NULL COMMENT '1采购入库 2新书发放出库 3盘亏 4盘盈 5退货 6新书预占 7新书预占释放 8旧书回收入库 9旧书报废出库',
-  quantity     INT          NOT NULL COMMENT '变动数量：入库/盘盈/释放为正，出库/盘亏/报废为负；6预占填预占数量（正）',
-  before_stock INT          NOT NULL COMMENT '变动前库存（6/7 记新书预占前后的可用量 new_stock-new_locked_stock；8/9 记 used_stock）',
+  change_type  TINYINT      NOT NULL COMMENT '1采购入库 2新书发放出库 3盘亏 4盘盈 5退货 6新书预占 7新书预占释放 8旧书回收入库 9旧书报废出库 10旧书预占 11旧书预占释放 12旧书发放出库',
+  quantity     INT          NOT NULL COMMENT '变动数量：入库/盘盈/预占/释放为正，出库/盘亏/报废为负；6/10 预占填预占数量（正），12 旧书发放填 -1',
+  before_stock INT          NOT NULL COMMENT '变动前库存（实物类记 new_stock / used_stock；6/7/10/11 记对应预占前后的可用量 stock-locked）',
   after_stock  INT          NOT NULL COMMENT '变动后库存（口径同上）',
   ref_type     VARCHAR(20)  DEFAULT NULL COMMENT '关联单据类型：ORDER_ITEM / RECYCLE / RETURN',
   ref_id       BIGINT UNSIGNED DEFAULT NULL COMMENT '关联单据主键',
