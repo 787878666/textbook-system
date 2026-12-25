@@ -213,7 +213,11 @@ public class OrderBatchService {
         OrderBatch batch = requireBatch(batchId);
         requireDraft(batch);
         OrderItem item = requireItem(batchId, itemId);
-        itemMapper.updatePlan(itemId, quantity, safe(item.getUseOldQty()), safe(item.getUseStockQty()));
+        // 先按新数量收敛旧库存/新库存占用，避免调小需求时触发 chk_use_qty 检查约束，
+        // 随后再按整批库存重新测算。
+        int useOld = Math.min(safe(item.getUseOldQty()), quantity);
+        int useStock = Math.min(safe(item.getUseStockQty()), quantity - useOld);
+        itemMapper.updatePlan(itemId, quantity, useOld, useStock);
         recalculate(batchId);
     }
 
