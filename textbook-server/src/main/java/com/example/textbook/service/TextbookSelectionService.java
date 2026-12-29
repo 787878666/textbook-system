@@ -12,6 +12,7 @@ import com.example.textbook.mapper.TextbookSelectionMapper;
 import com.example.textbook.vo.CourseOptionVO;
 import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
+import com.example.textbook.vo.TeacherCourseOverviewVO;
 import com.example.textbook.vo.TextbookOptionVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -60,6 +61,10 @@ public class TextbookSelectionService {
 
     public List<CourseOptionVO> courseOptions() {
         return referenceMapper.selectTeacherCourses(UserContext.getUserId());
+    }
+
+    public List<TeacherCourseOverviewVO> teacherCourseOverview() {
+        return referenceMapper.selectTeacherCourseOverview(UserContext.getUserId());
     }
 
     public List<TextbookOptionVO> textbookOptions() {

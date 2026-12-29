@@ -7,6 +7,7 @@ import com.example.textbook.service.TextbookSelectionService;
 import com.example.textbook.vo.CourseOptionVO;
 import com.example.textbook.vo.SelectionStatsVO;
 import com.example.textbook.vo.SelectionVO;
+import com.example.textbook.vo.TeacherCourseOverviewVO;
 import com.example.textbook.vo.TextbookOptionVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -42,6 +43,11 @@ public class TeacherSelectionController {
     @GetMapping("/stats")
     public Result<SelectionStatsVO> stats() {
         return Result.ok(selectionService.teacherStats());
+    }
+
+    @GetMapping("/overview/courses")
+    public Result<List<TeacherCourseOverviewVO>> courseOverview() {
+        return Result.ok(selectionService.teacherCourseOverview());
     }
 
     @GetMapping("/{id}")

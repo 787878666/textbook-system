@@ -49,6 +49,94 @@
         </button>
       </div>
 
+      <div v-loading="overviewLoading" class="overview-section">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="section-title">我的授课课程</span>
+            <span class="section-count">{{ courseOverview.length }} 门</span>
+          </div>
+          <el-button type="primary" link @click="fetchOverview">刷新</el-button>
+        </div>
+
+        <div v-if="courseOverview.length" class="course-grid">
+          <article v-for="course in courseOverview" :key="course.courseId" class="course-card">
+            <div class="course-top">
+              <el-tag size="small" effect="plain">{{ course.semester }}</el-tag>
+              <el-tag
+                v-if="course.selectionId"
+                size="small"
+                :type="statusTagType(course.selectionStatus)"
+              >
+                {{ course.selectionStatusName }}
+              </el-tag>
+              <el-tag v-else size="small" type="info">未申报</el-tag>
+            </div>
+
+            <div class="course-name">{{ course.courseName }}</div>
+            <div class="course-code">{{ course.courseCode }} · {{ course.college || '未填写学院' }}</div>
+
+            <div class="course-facts">
+              <div>
+                <span>授课班级</span>
+                <strong>{{ course.className || '未绑定班级' }}</strong>
+              </div>
+              <div>
+                <span>班级人数</span>
+                <strong>{{ course.classStudentCount || 0 }} 人</strong>
+              </div>
+              <div>
+                <span>课程学分</span>
+                <strong>{{ course.credit ?? '-' }}</strong>
+              </div>
+            </div>
+
+            <div v-if="course.selectionId" class="course-book">
+              <span>选用教材</span>
+              <strong>{{ course.textbookTitle || '-' }}</strong>
+              <small>提交于 {{ formatTime(course.submitTime) }}</small>
+            </div>
+            <div v-else class="course-empty">尚未提交教材选用申报</div>
+
+            <div class="course-actions">
+              <el-button
+                v-if="!course.selectionId || [2, 3].includes(course.selectionStatus)"
+                type="primary"
+                size="small"
+                @click="handleCourseAction(course)"
+              >
+                {{ course.selectionId ? '重新申报' : '立即申报' }}
+              </el-button>
+              <el-button
+                v-else-if="course.selectionStatus === 0"
+                type="warning"
+                plain
+                size="small"
+                @click="openOverviewSelection(course)"
+              >
+                编辑申报
+              </el-button>
+              <el-button
+                v-else
+                type="success"
+                plain
+                size="small"
+                @click="openOverviewSelection(course)"
+              >
+                查看申报
+              </el-button>
+            </div>
+          </article>
+        </div>
+        <el-empty v-else description="暂无授课课程" :image-size="58" />
+      </div>
+
+      <div class="records-head">
+        <div class="section-title-wrap">
+          <span class="section-title">我的申报记录</span>
+          <span class="section-count">{{ total }} 条</span>
+        </div>
+      </div>
+
       <el-form :inline="true" :model="query" class="query-form" @submit.prevent>
         <el-form-item label="状态">
           <el-select v-model="query.status" clearable placeholder="全部" style="width: 130px" @change="handleSearch">
@@ -56,14 +144,16 @@
           </el-select>
         </el-form-item>
         <el-form-item label="学期">
-          <el-input
+          <el-select
             v-model="query.semester"
             clearable
-            placeholder="如 2026-2027-1"
+            filterable
+            placeholder="全部学期"
             style="width: 170px"
-            @keyup.enter="handleSearch"
-            @clear="handleSearch"
-          />
+            @change="handleSearch"
+          >
+            <el-option v-for="semester in semesterOptions" :key="semester" :label="semester" :value="semester" />
+          </el-select>
         </el-form-item>
         <el-form-item label="关键字">
           <el-input
@@ -224,6 +314,18 @@
     </el-dialog>
 
     <el-dialog v-model="detailVisible" title="申报详情" width="760px">
+      <div v-if="detail" class="progress-wrap">
+        <el-steps
+          :active="detailProgress(detail).active"
+          finish-status="success"
+          :process-status="detailProgress(detail).process"
+          align-center
+        >
+          <el-step title="提交申报" :description="formatTime(detail.submitTime)" />
+          <el-step title="教务审核" description="审核课程与教材信息" />
+          <el-step title="审核结果" :description="resultDescription(detail)" />
+        </el-steps>
+      </div>
       <el-descriptions v-if="detail" :column="2" border>
         <el-descriptions-item label="课程">{{ detail.courseName }}（{{ detail.courseCode }}）</el-descriptions-item>
         <el-descriptions-item label="申报状态">
@@ -266,6 +368,8 @@ const courses = ref([])
 const textbooks = ref([])
 const classes = ref([])
 const optionsLoading = ref(true)
+const overviewLoading = ref(false)
+const courseOverview = ref([])
 const query = reactive({ status: null, semester: '', keyword: '', page: 1, size: 10 })
 
 const formVisible = ref(false)
@@ -296,6 +400,10 @@ const rules = {
 const dialogTitle = computed(() => {
   if (!form.id) return '新增教材选用申报'
   return form.status === 0 ? '编辑待审核申报' : '修改并重新申报'
+})
+
+const semesterOptions = computed(() => {
+  return [...new Set(courses.value.map((course) => course.semester).filter(Boolean))]
 })
 
 function statusTagType(status) {
@@ -353,6 +461,17 @@ async function fetchStats() {
     })
   } catch {
     // 错误提示由请求拦截器统一处理
+  }
+}
+
+async function fetchOverview() {
+  overviewLoading.value = true
+  try {
+    courseOverview.value = (await request.get('/teacher/selections/overview/courses')) || []
+  } catch {
+    courseOverview.value = []
+  } finally {
+    overviewLoading.value = false
   }
 }
 
@@ -435,6 +554,37 @@ async function openCreate() {
   formVisible.value = true
 }
 
+async function openCreateForCourse(course) {
+  if (!(await ensureOptionsReady())) return
+  resetForm()
+  form.courseId = course.courseId
+  handleCourseChange(course.courseId)
+  formVisible.value = true
+}
+
+function handleCourseAction(course) {
+  if (course.selectionId) {
+    openOverviewSelection(course)
+  } else {
+    openCreateForCourse(course)
+  }
+}
+
+async function openOverviewSelection(course) {
+  if (!course.selectionId) return
+  try {
+    const row = await request.get(`/teacher/selections/${course.selectionId}`)
+    if (row.status === 1) {
+      detail.value = row
+      detailVisible.value = true
+    } else {
+      openEdit(row)
+    }
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  }
+}
+
 function openEdit(row) {
   resetForm()
   Object.assign(form, {
@@ -470,6 +620,20 @@ function handleCourseChange(courseId) {
   formRef.value?.clearValidate(['semester', 'classId'])
 }
 
+function detailProgress(detail) {
+  if (detail.status === 1) return { active: 3, process: 'success' }
+  if (detail.status === 2) return { active: 2, process: 'error' }
+  if (detail.status === 3) return { active: 1, process: 'wait' }
+  return { active: 1, process: 'process' }
+}
+
+function resultDescription(detail) {
+  if (detail.status === 1) return '已通过，可进入征订'
+  if (detail.status === 2) return '已驳回，可修改后重新提交'
+  if (detail.status === 3) return '已撤回，可重新申报'
+  return '等待教务审核'
+}
+
 async function submitForm() {
   if (!formRef.value) return
   try {
@@ -498,6 +662,7 @@ async function submitForm() {
     query.page = 1
     fetchList()
     fetchStats()
+    fetchOverview()
   } catch {
     // 错误提示由请求拦截器统一处理
   } finally {
@@ -520,6 +685,7 @@ async function handleWithdraw(row) {
     ElMessage.success('已撤回申报')
     fetchList()
     fetchStats()
+    fetchOverview()
   } catch {
     // 错误提示由请求拦截器统一处理
   }
@@ -527,7 +693,7 @@ async function handleWithdraw(row) {
 
 onMounted(async () => {
   await fetchOptions()
-  await Promise.all([fetchList(), fetchStats()])
+  await Promise.all([fetchList(), fetchStats(), fetchOverview()])
 })
 </script>
 
@@ -586,6 +752,132 @@ onMounted(async () => {
 .stat-withdrawn .stat-value {
   color: #7a7f87;
 }
+.overview-section {
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #ebeef5;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.section-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.section-title {
+  color: #303133;
+  font-size: 15px;
+  font-weight: 600;
+}
+.section-count {
+  color: #909399;
+  font-size: 12px;
+}
+.records-head {
+  margin-bottom: 12px;
+}
+.course-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.course-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+.course-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.course-name {
+  margin-top: 11px;
+  color: #1f2937;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.course-code {
+  margin-top: 2px;
+  color: #7a8699;
+  font-size: 12px;
+  line-height: 18px;
+}
+.course-facts {
+  display: grid;
+  grid-template-columns: 1.5fr 0.8fr 0.7fr;
+  gap: 8px;
+  padding: 10px 0;
+  margin-top: 8px;
+  border-top: 1px solid #eef2f7;
+  border-bottom: 1px solid #eef2f7;
+}
+.course-facts div {
+  min-width: 0;
+}
+.course-facts span,
+.course-book span {
+  display: block;
+  color: #9aa5b5;
+  font-size: 11px;
+  line-height: 17px;
+}
+.course-facts strong {
+  display: block;
+  overflow: hidden;
+  color: #465367;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-book {
+  padding-top: 9px;
+}
+.course-book strong {
+  display: block;
+  overflow: hidden;
+  color: #303133;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.course-book small {
+  display: block;
+  margin-top: 2px;
+  color: #909399;
+  font-size: 11px;
+  line-height: 17px;
+}
+.course-empty {
+  padding-top: 11px;
+  color: #a0a8b5;
+  font-size: 12px;
+  line-height: 20px;
+}
+.course-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+.progress-wrap {
+  padding: 4px 0 22px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #ebeef5;
+}
 .query-form {
   margin-bottom: 2px;
 }
@@ -626,6 +918,14 @@ onMounted(async () => {
 @media (max-width: 900px) {
   .query-form :deep(.el-form-item) {
     margin-right: 8px;
+  }
+  .course-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .course-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>
