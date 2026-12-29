@@ -46,6 +46,30 @@ const routes = [
         meta: { roles: ['TEACHER'], title: '教材选用申报' }
       },
       {
+        path: 'teacher/fulfillment',
+        name: 'TeacherFulfillment',
+        component: () => import('@/views/teacher/Fulfillment.vue'),
+        meta: { roles: ['TEACHER'], title: '班级征订情况' }
+      },
+      {
+        path: 'teacher/history',
+        name: 'TeacherHistory',
+        component: () => import('@/views/teacher/History.vue'),
+        meta: { roles: ['TEACHER'], title: '历史记录' }
+      },
+      {
+        path: 'teacher/feedback',
+        name: 'TeacherFeedback',
+        component: () => import('@/views/teacher/Feedback.vue'),
+        meta: { roles: ['TEACHER'], title: '教材反馈' }
+      },
+      {
+        path: 'teacher/profile',
+        name: 'TeacherProfile',
+        component: () => import('@/views/teacher/Profile.vue'),
+        meta: { roles: ['TEACHER'], title: '个人中心' }
+      },
+      {
         path: 'admin/order-batches',
         name: 'AdminOrderBatches',
         component: () => import('@/views/admin/OrderBatchManage.vue'),

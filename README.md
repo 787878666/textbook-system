@@ -61,7 +61,7 @@ textbook-system/
 
 ### 功能范围
 
-- 教师端：查看个人申报统计和“我的授课课程”待办卡片，可从课程卡片快捷新增、编辑或重新申报；申报时填写教材性质（必备/参考）、是否接受旧版和最晚用书日；支持按课程学期筛选、查看申报进度与驳回原因，编辑或撤回待审核申报。
+- 教师端：查看个人申报统计和“我的授课课程”待办卡片，可从课程卡片快捷新增、编辑或重新申报；申报时填写教材性质（必备/参考）、是否接受旧版和最晚用书日；另提供班级征订情况、审核历史记录、教材反馈和个人中心（资料查看、修改密码）。
 - 教务端：查看全部/待审核/通过/驳回/撤回数量统计，按状态/学期/关键字筛选全部申报、查看申报详情、单条或批量通过/驳回、查看每条申报的历史审核记录。
 - 数据规则：教师只能操作自己的申报；同一课程、班级、学期不可重复申报，数据库唯一索引兜底防并发重复；只有待审核记录可以审核或撤回；驳回必须填写意见。
 - 审核事务：更新申报状态和写入审核记录在同一个事务内，并通过“仅当状态为待审核才更新”的条件防止重复审核。
@@ -79,6 +79,7 @@ source sql/15_selection_demo_data.sql;
 ```sql
 source sql/16_selection_unique_guard.sql;
 source sql/19_selection_teaching_fields.sql;
+source sql/20_teacher_feedback.sql;
 ```
 
 演示账号：
@@ -97,6 +98,11 @@ source sql/19_selection_teaching_fields.sql;
   - `GET /overview/courses` 我的授课课程概览（班级、人数、学分、当前申报状态及教材）
   - `POST` 新增申报，`PUT /{id}` 修改并重新提交，`PUT /{id}/withdraw` 撤回
   - `GET /options/courses` 本人课程，`GET /options/textbooks` 在用教材
+- 教师门户 `/api/teacher/portal`
+  - `GET /fulfillment` 本人已通过课程的征订批次、缴费、领取和缺口只读汇总
+  - `GET /history` 本人跨申报的审核历史分页，支持结果和关键字筛选
+  - `GET /feedbacks` 本人教材反馈分页，`POST /feedbacks` 提交教材反馈
+- 个人中心：`GET /api/auth/me` 查看本人资料，`PUT /api/auth/password` 验证原密码后修改登录密码
 - 教务端 `/api/admin/selections`
   - `GET` 分页查询全部申报，`GET /{id}` 详情
   - `GET /stats` 全部/待审核/通过/驳回/撤回数量统计

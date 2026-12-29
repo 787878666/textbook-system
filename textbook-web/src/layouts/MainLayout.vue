@@ -56,7 +56,10 @@ const menus = computed(() => {
   if (store.role === 'TEACHER') {
     return [
       { path: '/teacher/selections', title: '教材选用申报' },
-      { path: '/home', title: '首页' }
+      { path: '/teacher/fulfillment', title: '班级征订情况' },
+      { path: '/teacher/history', title: '历史记录' },
+      { path: '/teacher/feedback', title: '教材反馈' },
+      { path: '/teacher/profile', title: '个人中心' }
     ]
   }
   return [

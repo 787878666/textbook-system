@@ -3,6 +3,7 @@ package com.example.textbook.service;
 import com.example.textbook.auth.JwtUtil;
 import com.example.textbook.auth.UserContext;
 import com.example.textbook.common.BizException;
+import com.example.textbook.dto.ChangePasswordDTO;
 import com.example.textbook.dto.LoginDTO;
 import com.example.textbook.entity.SysUser;
 import com.example.textbook.mapper.SysUserMapper;
@@ -43,5 +44,20 @@ public class AuthService {
             throw new BizException(401, "账号已被禁用");
         }
         return vo;
+    }
+
+    public void changePassword(ChangePasswordDTO dto) {
+        Long userId = UserContext.getUserId();
+        SysUser user = userMapper.selectWithPasswordById(userId);
+        if (user == null) {
+            throw new BizException(401, "用户不存在或已被删除");
+        }
+        if (!passwordEncoder.matches(dto.oldPassword(), user.getPassword())) {
+            throw new BizException(400, "原密码不正确");
+        }
+        if (passwordEncoder.matches(dto.newPassword(), user.getPassword())) {
+            throw new BizException(400, "新密码不能与原密码相同");
+        }
+        userMapper.updatePassword(userId, passwordEncoder.encode(dto.newPassword()));
     }
 }
