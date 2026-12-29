@@ -46,6 +46,9 @@
             <template v-if="isChosen(row.id)">
               <el-tag type="success">已选</el-tag>
             </template>
+            <template v-else-if="isFull(row)">
+              <el-tag type="info">名额已满</el-tag>
+            </template>
             <template v-else>
               <el-button type="primary" link @click="handleChoose(row, 1)">选新书</el-button>
               <el-button
@@ -96,29 +99,22 @@
             <el-tag :type="row.receiveStatus === 1 ? 'success' : 'info'">{{ row.receiveStatusName }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="批次状态" width="96" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.batchStatus === 1 ? 'success' : 'info'">{{ row.batchStatusName }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="领书时间" width="140">
           <template #default="{ row }">{{ formatTime(row.receiveTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="190" fixed="right">
           <template #default="{ row }">
-            <el-button
-              v-if="row.payStatus === 0"
-              type="primary"
-              link
-              @click="handlePay(row)"
-            >缴费</el-button>
-            <el-button
-              v-if="row.payStatus === 0"
-              type="warning"
-              link
-              @click="openChange(row)"
-            >改选</el-button>
-            <el-button
-              v-if="row.payStatus === 0"
-              type="danger"
-              link
-              @click="handleCancel(row)"
-            >取消</el-button>
+            <template v-if="row.payStatus === 0 && canOperate(row)">
+              <el-button type="primary" link @click="handlePay(row)">缴费</el-button>
+              <el-button type="warning" link @click="openChange(row)">改选</el-button>
+              <el-button type="danger" link @click="handleCancel(row)">取消</el-button>
+            </template>
+            <span v-if="row.payStatus === 0 && !canOperate(row)" class="wait-tip">已截止，未缴费</span>
             <span v-if="row.payStatus === 1 && row.receiveStatus === 0" class="wait-tip">等待教务发放</span>
             <span v-if="row.receiveStatus === 1" class="done-tip">已完成</span>
           </template>
@@ -163,6 +159,16 @@ function isChosen(orderItemId) {
   return chosenItemIds.value.has(orderItemId)
 }
 
+function isFull(row) {
+  return (row.chosenCount || 0) >= row.quantity
+}
+
+// 只有征订中且没过截止时间的记录才能缴费、改选、取消，和后端规则一致
+function canOperate(row) {
+  if (row.batchStatus !== 1) return false
+  return !row.deadline || new Date(row.deadline) >= new Date()
+}
+
 function formatTime(value) {
   return value ? String(value).replace('T', ' ').slice(0, 16) : '-'
 }
@@ -172,7 +178,7 @@ function formatMoney(value) {
 }
 
 function halfPrice(value) {
-  return value == null ? 0 : Number(value) * 0.5
+  return value == null ? 0 : Math.round(Number(value) * 50) / 100
 }
 
 async function loadPending() {

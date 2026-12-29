@@ -676,7 +676,7 @@ function handleClose(row) {
 
 function handleFinish(row) {
   confirmAction(
-    `完成批次会释放未用完的库存预占。确定完成「${row.batchName}」吗？`,
+    `完成批次会释放未用完的库存预占。采购教材需先全部确认到货入库，已缴费学生需全部领书。确定完成「${row.batchName}」吗？`,
     `/admin/order-batches/${row.id}/finish`,
     '批次已完成'
   )

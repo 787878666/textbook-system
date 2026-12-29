@@ -7,7 +7,6 @@ import com.example.textbook.dto.OrderBatchDTO;
 import com.example.textbook.dto.OrderItemCreateDTO;
 import com.example.textbook.entity.OrderBatch;
 import com.example.textbook.entity.OrderItem;
-import com.example.textbook.entity.StudentTextbook;
 import com.example.textbook.mapper.OrderBatchMapper;
 import com.example.textbook.mapper.OrderInventoryRecordMapper;
 import com.example.textbook.mapper.OrderItemMapper;
@@ -68,6 +67,7 @@ public class OrderBatchService {
     private final OrderTextbookStockMapper stockMapper;
     private final InventoryService inventoryService;
     private final OrderInventoryRecordMapper recordMapper;
+    private final DeliverService deliverService;
 
     // ------------------------------------------------------------------ 查询
 
@@ -128,6 +128,9 @@ public class OrderBatchService {
             if (s.getStatus() == null || s.getStatus() != 1) {
                 throw new BizException(400, "只有已通过审核的选用申请才能加入征订批次");
             }
+            if (s.getTextbookStatus() == null || s.getTextbookStatus() != 1) {
+                throw new BizException(400, "教材《" + s.getTextbookTitle() + "》已停用，不能加入征订批次");
+            }
             if (!semester.equals(s.getSemester())) {
                 throw new BizException(400, "选用申请《" + s.getTextbookTitle() + "》不属于学期 " + semester);
             }
@@ -186,6 +189,9 @@ public class OrderBatchService {
         }
         if (selection.getStatus() == null || selection.getStatus() != 1) {
             throw new BizException(400, "只有已通过审核的选用申请才能加入征订批次");
+        }
+        if (selection.getTextbookStatus() == null || selection.getTextbookStatus() != 1) {
+            throw new BizException(400, "教材《" + selection.getTextbookTitle() + "》已停用，不能加入征订批次");
         }
         if (!batch.getSemester().equals(selection.getSemester())) {
             throw new BizException(400, "该选用申请不属于本批次学期");
@@ -322,6 +328,10 @@ public class OrderBatchService {
         Long operatorId = UserContext.getUserId();
         for (OrderItem item : items) {
             SelectionCandidateVO selection = selectionMap.get(item.getSelectionId());
+            if (selection.getTextbookStatus() == null || selection.getTextbookStatus() != 1) {
+                throw new BizException(400, "教材《" + selection.getTextbookTitle()
+                        + "》已停用，请先移除该明细再发布");
+            }
             Long textbookId = selection.getTextbookId();
             int useOld = safe(item.getUseOldQty());
             int useStock = safe(item.getUseStockQty());
@@ -389,6 +399,14 @@ public class OrderBatchService {
         if (items.isEmpty()) {
             throw new BizException(400, "批次中没有征订明细");
         }
+        long notArrived = items.stream()
+                .filter(item -> safe(item.getPurchaseQty()) > 0
+                        && (item.getStatus() == null || item.getStatus() < ITEM_STOCKED))
+                .count();
+        if (notArrived > 0) {
+            throw new BizException(400, "还有 " + notArrived
+                    + " 条明细的采购教材未确认到货入库，请先入库再完成批次");
+        }
         Map<Long, SelectionCandidateVO> selectionMap = loadSelections(items);
 
         Long operatorId = UserContext.getUserId();
@@ -427,19 +445,14 @@ public class OrderBatchService {
     /**
      * 发放一本教材给学生：扣减库存、释放对应预占、写库存流水。
      */
-    @Transactional(rollbackFor = Exception.class)
     public void deliver(Long studentTextbookId) {
-        StudentTextbook record = studentTextbookMapper.selectById(studentTextbookId);
-        if (record == null) {
-            throw new BizException(404, "选书记录不存在");
-        }
-        deliverOne(record);
+        deliverService.deliverOne(studentTextbookId);
     }
 
     /**
      * 批量发放该批次中所有已缴费未领书的记录，返回成功与失败统计。
      */
-    @Transactional(rollbackFor = Exception.class)
+    // 不加整批事务：每条发放走 DeliverService 的独立事务，一条失败不影响其他条
     public Map<String, Object> deliverBatch(Long batchId) {
         OrderBatch batch = requireBatch(batchId);
         if (batch.getStatus() == null || batch.getStatus() < BATCH_OPEN
@@ -452,7 +465,7 @@ public class OrderBatchService {
         List<String> failures = new ArrayList<>();
         for (StudentTextbookVO vo : pending) {
             try {
-                deliverOne(studentTextbookMapper.selectById(vo.getId()));
+                deliverService.deliverOne(vo.getId());
                 success++;
             } catch (BizException e) {
                 failures.add(vo.getStudentName() + "：" + e.getMessage());
@@ -464,74 +477,6 @@ public class OrderBatchService {
         result.put("fail", failures.size());
         result.put("failures", failures);
         return result;
-    }
-
-    private void deliverOne(StudentTextbook record) {
-        if (record.getPayStatus() == null || record.getPayStatus() != 1) {
-            throw new BizException(400, "学生尚未缴费，不能发放");
-        }
-        if (record.getReceiveStatus() != null && record.getReceiveStatus() == 1) {
-            throw new BizException(400, "该记录已发放");
-        }
-
-        OrderItem item = itemMapper.selectById(record.getOrderItemId());
-        if (item == null) {
-            throw new BizException(404, "征订明细不存在");
-        }
-        OrderBatch batch = requireBatch(item.getBatchId());
-        if (batch.getStatus() == null || batch.getStatus() < BATCH_OPEN
-                || batch.getStatus() > BATCH_CLOSED) {
-            throw new BizException(400, "当前批次状态不允许发放");
-        }
-
-        SelectionCandidateVO selection = referenceMapper.selectById(item.getSelectionId());
-        if (selection == null) {
-            throw new BizException(404, "选用申请不存在");
-        }
-        Long textbookId = selection.getTextbookId();
-        boolean oldBook = record.getBookType() != null && record.getBookType() == 2;
-        Long operatorId = UserContext.getUserId();
-
-        TextbookStockVO before = stockMapper.selectById(textbookId);
-        if (before == null) {
-            throw new BizException(404, "教材不存在");
-        }
-        int deducted = oldBook
-                ? stockMapper.deductUsedStock(textbookId, 1)
-                : stockMapper.deductNewStock(textbookId, 1);
-        if (deducted == 0) {
-            throw new BizException(400, "《" + selection.getTextbookTitle() + "》"
-                    + (oldBook ? "旧书" : "新书") + "库存不足，请先入库");
-        }
-
-        // 发放即消耗该明细发布时预占的名额；预占已释放完时忽略
-        if (oldBook) {
-            stockMapper.releaseUsedLock(textbookId, 1);
-            int beforeStock = safe(before.getUsedStock());
-            recordMapper.insert(textbookId, OrderInventoryRecordMapper.CHANGE_USED_ISSUE, -1,
-                    beforeStock, beforeStock - 1, REF_TYPE, item.getId(), operatorId,
-                    "征订批次 " + batch.getBatchNo() + " 旧书发放出库");
-        } else {
-            stockMapper.releaseNewLock(textbookId, 1);
-            int beforeStock = safe(before.getNewStock());
-            recordMapper.insert(textbookId, OrderInventoryRecordMapper.CHANGE_NEW_ISSUE, -1,
-                    beforeStock, beforeStock - 1, REF_TYPE, item.getId(), operatorId,
-                    "征订批次 " + batch.getBatchNo() + " 新书发放出库");
-        }
-
-        if (studentTextbookMapper.deliver(record.getId(), LocalDateTime.now()) == 0) {
-            throw new BizException(400, "发放失败，记录状态已变化，请刷新后重试");
-        }
-
-        // 该明细下已缴费学生全部领完后，明细推进为已发放
-        List<StudentTextbookVO> records = studentTextbookMapper.selectVoByOrderItemId(item.getId());
-        long paid = records.stream()
-                .filter(vo -> vo.getPayStatus() != null && vo.getPayStatus() == 1).count();
-        long received = records.stream()
-                .filter(vo -> vo.getReceiveStatus() != null && vo.getReceiveStatus() == 1).count();
-        if (paid > 0 && paid == received) {
-            itemMapper.updateStatusForward(item.getId(), ITEM_ISSUED);
-        }
     }
 
     // ------------------------------------------------------------------ 内部方法

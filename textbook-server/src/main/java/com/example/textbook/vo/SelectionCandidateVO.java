@@ -29,4 +29,6 @@ public class SelectionCandidateVO {
     private Integer studentCount;
     /** 选用申请状态：1已通过 */
     private Integer status;
+    /** 教材状态：1在用 0停用 */
+    private Integer textbookStatus;
 }

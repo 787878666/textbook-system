@@ -25,7 +25,8 @@ import java.util.List;
  * 规则：
  * 1. 只能选择本人所在班级、且批次处于"征订中"并已过截止时间校验的征订明细；
  * 2. 每个学生对每条征订明细只能有一条记录（uk_order_item_student）；
- * 3. 选旧书的人数不能超过该明细测算出的旧书满足量 use_old_qty（旧书只发选旧书的同学）；
+ * 3. 选书总人数不能超过明细需求数量 quantity，选旧书的人数不能超过旧书满足量 use_old_qty，
+ *    名额靠 order_item 计数列原子占用，并发抢名额也不会超；
  * 4. 缴费金额：新书按明细单价快照全价，旧书按单价快照的 50%。
  */
 @Service
@@ -64,7 +65,21 @@ public class StudentTextbookService {
         if (studentTextbookMapper.selectByItemAndStudent(item.getId(), student.getId()) != null) {
             throw new BizException(400, "您已选过这本教材，可在列表中改选或取消");
         }
-        checkOldQuota(item, dto.getBookType(), false);
+        if (dto.getBookType() == null
+                || (dto.getBookType() != BOOK_NEW && dto.getBookType() != BOOK_OLD)) {
+            throw new BizException(400, "书籍类型只能是新书或旧书");
+        }
+        boolean oldBook = dto.getBookType() == BOOK_OLD;
+        if (itemMapper.tryChoose(item.getId(), oldBook ? 1 : 0) == 0) {
+            OrderItemVO now = itemMapper.selectVoById(item.getId());
+            if (oldBook && safe(now.getOldChosenCount()) >= safe(now.getUseOldQty())
+                    && safe(now.getChosenCount()) < safe(now.getQuantity())) {
+                throw new BizException(400, "《" + item.getTextbookTitle()
+                        + "》旧书名额已满，请选择新书");
+            }
+            throw new BizException(400, "《" + item.getTextbookTitle()
+                    + "》选书人数已满，请联系教务");
+        }
 
         StudentTextbook record = new StudentTextbook();
         record.setOrderItemId(item.getId());
@@ -88,11 +103,19 @@ public class StudentTextbookService {
         }
         SysUser student = requireStudent();
         OrderItemVO item = requireOpenItem(record.getOrderItemId(), student);
-        boolean alreadyOld = record.getBookType() != null && record.getBookType() == BOOK_OLD;
-        checkOldQuota(item, bookType, alreadyOld);
-
+        boolean toOld = bookType == BOOK_OLD;
+        if (toOld && itemMapper.tryChangeToOld(item.getId()) == 0) {
+            throw new BizException(400, "《" + item.getTextbookTitle()
+                    + "》旧书名额已满，请选择新书");
+        }
         if (studentTextbookMapper.updateBookType(id, bookType) == 0) {
+            if (toOld) {
+                itemMapper.releaseOld(item.getId());
+            }
             throw new BizException(400, "改选失败，记录状态已变化，请刷新后重试");
+        }
+        if (!toOld) {
+            itemMapper.releaseOld(item.getId());
         }
     }
 
@@ -102,9 +125,13 @@ public class StudentTextbookService {
         if (record.getPayStatus() != null && record.getPayStatus() == 1) {
             throw new BizException(400, "已缴费的记录不能取消");
         }
+        SysUser student = requireStudent();
+        requireOpenItem(record.getOrderItemId(), student);
         if (studentTextbookMapper.deleteUnpaid(id) == 0) {
             throw new BizException(400, "取消失败，记录状态已变化，请刷新后重试");
         }
+        boolean oldBook = record.getBookType() != null && record.getBookType() == BOOK_OLD;
+        itemMapper.releaseChoose(record.getOrderItemId(), oldBook ? 1 : 0);
     }
 
     @Transactional(rollbackFor = Exception.class)
@@ -162,21 +189,6 @@ public class StudentTextbookService {
             throw new BizException(400, "已过确认缴费截止时间，请联系教务");
         }
         return item;
-    }
-
-    /**
-     * 选旧书时校验该明细的旧书名额。
-     * alreadyOld 表示当前记录已占用一个旧书名额，改选时需要把它算回可用名额。
-     */
-    private void checkOldQuota(OrderItemVO item, Integer bookType, boolean alreadyOld) {
-        if (bookType == null || bookType != BOOK_OLD) {
-            return;
-        }
-        int remain = safe(item.getUseOldQty()) - safe(item.getOldChosenCount()) + (alreadyOld ? 1 : 0);
-        if (remain <= 0) {
-            throw new BizException(400, "《" + item.getTextbookTitle()
-                    + "》旧书名额已满，请选择新书");
-        }
     }
 
     private BigDecimal amountDue(BigDecimal unitPrice, boolean oldBook) {
