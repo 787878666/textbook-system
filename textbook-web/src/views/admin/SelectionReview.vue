@@ -80,6 +80,7 @@
           <template #default="{ row }">
             <div class="cell-main">{{ row.textbookTitle }}</div>
             <div class="cell-sub">{{ row.publisher }} · ISBN {{ row.isbn }}</div>
+            <div class="cell-sub">{{ row.bookRoleName || '-' }} · {{ row.acceptOldEditionName || '-' }}</div>
           </template>
         </el-table-column>
         <el-table-column label="申报教师" width="88">
@@ -228,6 +229,9 @@
         <el-descriptions-item label="用书班级">{{ detail.className }}（{{ detail.classNo }}）</el-descriptions-item>
         <el-descriptions-item label="学期">{{ detail.semester }}</el-descriptions-item>
         <el-descriptions-item label="预计人数">{{ detail.studentCount }} 人</el-descriptions-item>
+        <el-descriptions-item label="最晚用书日">{{ detail.latestUseDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="教材性质">{{ detail.bookRoleName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="旧版要求">{{ detail.acceptOldEditionName || '-' }}</el-descriptions-item>
         <el-descriptions-item label="提交时间">{{ formatTime(detail.submitTime) }}</el-descriptions-item>
         <el-descriptions-item label="选用理由" :span="2">{{ detail.reason || '-' }}</el-descriptions-item>
         <el-descriptions-item label="最近审核" :span="2">

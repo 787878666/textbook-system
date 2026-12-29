@@ -32,7 +32,14 @@ public interface SelectionReferenceMapper {
                        WHEN 3 THEN '已撤回'
                        ELSE '未申报'
                    END AS selection_status_name,
-                   t.title AS textbook_title, s.submit_time
+                   t.title AS textbook_title,
+                   s.book_role,
+                   CASE s.book_role WHEN 1 THEN '必备' WHEN 2 THEN '参考' ELSE NULL END AS book_role_name,
+                   s.accept_old_edition,
+                   CASE s.accept_old_edition WHEN 1 THEN '接受旧版' WHEN 0 THEN '仅指定版次' ELSE NULL END AS accept_old_edition_name,
+                   s.latest_use_date,
+                   sr.comment AS latest_review_comment,
+                   s.submit_time
             FROM course c
             LEFT JOIN sys_class cl ON cl.id = c.class_id
             LEFT JOIN textbook_selection s
@@ -44,6 +51,8 @@ public interface SelectionReferenceMapper {
                       AND s2.semester = c.semester
                 )
             LEFT JOIN textbook t ON t.id = s.textbook_id
+            LEFT JOIN selection_review sr
+                ON sr.id = (SELECT MAX(sr2.id) FROM selection_review sr2 WHERE sr2.selection_id = s.id)
             WHERE c.teacher_id = #{teacherId} AND c.status = 1
             ORDER BY c.semester DESC, c.id DESC
             """)

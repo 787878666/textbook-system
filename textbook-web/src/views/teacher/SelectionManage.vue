@@ -54,6 +54,7 @@
           <div class="section-title-wrap">
             <span class="section-title">我的授课课程</span>
             <span class="section-count">{{ courseOverview.length }} 门</span>
+            <span v-if="pendingCourseCount" class="todo-count">待处理 {{ pendingCourseCount }} 门</span>
           </div>
           <el-button type="primary" link @click="fetchOverview">刷新</el-button>
         </div>
@@ -93,6 +94,14 @@
             <div v-if="course.selectionId" class="course-book">
               <span>选用教材</span>
               <strong>{{ course.textbookTitle || '-' }}</strong>
+              <div class="course-plan">
+                <span>{{ course.bookRoleName || '未设置' }}</span>
+                <span>{{ course.acceptOldEditionName || '未设置' }}</span>
+                <span>最晚用书 {{ course.latestUseDate || '-' }}</span>
+              </div>
+              <div v-if="course.selectionStatus === 2 && course.latestReviewComment" class="course-reject">
+                驳回意见：{{ course.latestReviewComment }}
+              </div>
               <small>提交于 {{ formatTime(course.submitTime) }}</small>
             </div>
             <div v-else class="course-empty">尚未提交教材选用申报</div>
@@ -182,10 +191,12 @@
             <div class="cell-sub">{{ row.courseCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="选用教材" width="145">
+        <el-table-column label="选用教材" width="175">
           <template #default="{ row }">
             <div class="cell-main">{{ row.textbookTitle }}</div>
             <div class="cell-sub">{{ row.publisher }} · ISBN {{ row.isbn }}</div>
+            <div class="cell-sub">{{ row.bookRoleName || '-' }} · {{ row.acceptOldEditionName || '-' }}</div>
+            <div v-if="row.latestUseDate" class="cell-sub">最晚用书：{{ row.latestUseDate }}</div>
           </template>
         </el-table-column>
         <el-table-column label="授课班级" width="118">
@@ -294,6 +305,33 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="教材性质" prop="bookRole">
+              <el-radio-group v-model="form.bookRole">
+                <el-radio :value="1">必备</el-radio>
+                <el-radio :value="2">参考</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="是否接受旧版" prop="acceptOldEdition">
+              <el-radio-group v-model="form.acceptOldEdition">
+                <el-radio :value="1">接受</el-radio>
+                <el-radio :value="0">不接受</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-form-item label="最晚用书日" prop="latestUseDate">
+          <el-date-picker
+            v-model="form.latestUseDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="请选择最晚用书日期"
+            style="width: 100%"
+          />
+        </el-form-item>
         <el-form-item label="选用理由" prop="reason">
           <el-input
             v-model="form.reason"
@@ -340,7 +378,10 @@
         <el-descriptions-item label="班级">{{ detail.className }}（{{ detail.classNo }}）</el-descriptions-item>
         <el-descriptions-item label="学期">{{ detail.semester }}</el-descriptions-item>
         <el-descriptions-item label="预计人数">{{ detail.studentCount }} 人</el-descriptions-item>
-        <el-descriptions-item label="申报时间">{{ formatTime(detail.submitTime) }}</el-descriptions-item>
+        <el-descriptions-item label="最晚用书日">{{ detail.latestUseDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="教材性质">{{ detail.bookRoleName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="旧版要求">{{ detail.acceptOldEditionName || '-' }}</el-descriptions-item>
+        <el-descriptions-item label="申报时间" :span="2">{{ formatTime(detail.submitTime) }}</el-descriptions-item>
         <el-descriptions-item label="审核意见" :span="2">{{ detail.latestReviewComment || '-' }}</el-descriptions-item>
         <el-descriptions-item label="选用理由" :span="2">{{ detail.reason || '-' }}</el-descriptions-item>
       </el-descriptions>
@@ -383,6 +424,9 @@ const form = reactive({
   classId: null,
   semester: '',
   studentCount: 1,
+  bookRole: 1,
+  acceptOldEdition: 1,
+  latestUseDate: '',
   reason: ''
 })
 
@@ -394,7 +438,10 @@ const rules = {
   textbookId: [{ required: true, message: '请选择教材', trigger: 'change' }],
   classId: [{ required: true, message: '请选择用书班级', trigger: 'change' }],
   semester: [{ required: true, message: '请先选择课程', trigger: 'change' }],
-  studentCount: [{ required: true, message: '请输入预计人数', trigger: 'change' }]
+  studentCount: [{ required: true, message: '请输入预计人数', trigger: 'change' }],
+  bookRole: [{ required: true, message: '请选择教材性质', trigger: 'change' }],
+  acceptOldEdition: [{ required: true, message: '请选择是否接受旧版', trigger: 'change' }],
+  latestUseDate: [{ required: true, message: '请选择最晚用书日期', trigger: 'change' }]
 }
 
 const dialogTitle = computed(() => {
@@ -404,6 +451,12 @@ const dialogTitle = computed(() => {
 
 const semesterOptions = computed(() => {
   return [...new Set(courses.value.map((course) => course.semester).filter(Boolean))]
+})
+
+const pendingCourseCount = computed(() => {
+  return courseOverview.value.filter((course) => {
+    return !course.selectionId || [2, 3].includes(course.selectionStatus)
+  }).length
 })
 
 function statusTagType(status) {
@@ -527,6 +580,9 @@ function resetForm() {
     classId: null,
     semester: '',
     studentCount: 1,
+    bookRole: 1,
+    acceptOldEdition: 1,
+    latestUseDate: '',
     reason: ''
   })
   formRef.value?.clearValidate()
@@ -595,6 +651,9 @@ function openEdit(row) {
     classId: row.classId,
     semester: row.semester,
     studentCount: row.studentCount,
+    bookRole: row.bookRole ?? 1,
+    acceptOldEdition: row.acceptOldEdition ?? 1,
+    latestUseDate: row.latestUseDate || '',
     reason: row.reason || ''
   })
   formVisible.value = true
@@ -648,6 +707,9 @@ async function submitForm() {
     classId: form.classId,
     semester: form.semester,
     studentCount: form.studentCount,
+    bookRole: form.bookRole,
+    acceptOldEdition: form.acceptOldEdition,
+    latestUseDate: form.latestUseDate,
     reason: form.reason.trim() || null
   }
   try {
@@ -777,6 +839,14 @@ onMounted(async () => {
   color: #909399;
   font-size: 12px;
 }
+.todo-count {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #fff7e6;
+  color: #d48806;
+  font-size: 11px;
+  line-height: 18px;
+}
 .records-head {
   margin-bottom: 12px;
 }
@@ -859,6 +929,30 @@ onMounted(async () => {
   display: block;
   margin-top: 2px;
   color: #909399;
+  font-size: 11px;
+  line-height: 17px;
+}
+.course-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+.course-plan span {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #eef4fb;
+  color: #58708c;
+  font-size: 11px;
+  line-height: 18px;
+}
+.course-reject {
+  margin-top: 6px;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: #fff1f0;
+  color: #b8322a;
   font-size: 11px;
   line-height: 17px;
 }

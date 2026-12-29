@@ -16,7 +16,13 @@ public interface TextbookSelectionMapper {
 
     String VO_COLUMNS = """
             SELECT s.id, s.course_id, s.textbook_id, s.teacher_id, s.class_id,
-                   s.semester, s.student_count, s.reason, s.status, s.submit_time,
+                   s.semester, s.student_count, s.reason,
+                   s.book_role,
+                   CASE s.book_role WHEN 1 THEN '必备' WHEN 2 THEN '参考' ELSE '未设置' END AS book_role_name,
+                   s.accept_old_edition,
+                   CASE s.accept_old_edition WHEN 1 THEN '接受旧版' WHEN 0 THEN '仅指定版次' ELSE '未设置' END AS accept_old_edition_name,
+                   s.latest_use_date,
+                   s.status, s.submit_time,
                    s.create_time, s.update_time,
                    c.course_code, c.course_name, c.college AS course_college,
                    t.isbn, t.title AS textbook_title, t.author AS textbook_author,
@@ -128,10 +134,12 @@ public interface TextbookSelectionMapper {
     @Insert("""
             INSERT INTO textbook_selection
                 (course_id, textbook_id, teacher_id, class_id, semester,
-                 student_count, reason, status, submit_time)
+                 student_count, reason, book_role, accept_old_edition, latest_use_date,
+                 status, submit_time)
             VALUES
                 (#{courseId}, #{textbookId}, #{teacherId}, #{classId}, #{semester},
-                 #{studentCount}, #{reason}, 0, CURRENT_TIMESTAMP)
+                 #{studentCount}, #{reason}, #{bookRole}, #{acceptOldEdition}, #{latestUseDate},
+                 0, CURRENT_TIMESTAMP)
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(TextbookSelection selection);
@@ -145,6 +153,9 @@ public interface TextbookSelectionMapper {
                 semester = #{dto.semester},
                 student_count = #{dto.studentCount},
                 reason = #{dto.reason},
+                book_role = #{dto.bookRole},
+                accept_old_edition = #{dto.acceptOldEdition},
+                latest_use_date = #{dto.latestUseDate},
                 status = 0,
                 submit_time = CURRENT_TIMESTAMP
             WHERE id = #{id}

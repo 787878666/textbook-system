@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+import java.time.LocalDate;
+
 @Data
 public class SelectionDTO {
 
@@ -35,4 +37,17 @@ public class SelectionDTO {
 
     @Size(max = 500, message = "选用理由不能超过 500 字")
     private String reason;
+
+    @NotNull(message = "请选择教材性质")
+    @Min(value = 1, message = "教材性质不正确")
+    @Max(value = 2, message = "教材性质不正确")
+    private Integer bookRole;
+
+    @NotNull(message = "请选择是否接受旧版")
+    @Min(value = 0, message = "是否接受旧版参数不正确")
+    @Max(value = 1, message = "是否接受旧版参数不正确")
+    private Integer acceptOldEdition;
+
+    @NotNull(message = "请选择最晚用书日期")
+    private LocalDate latestUseDate;
 }

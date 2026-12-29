@@ -83,6 +83,9 @@ public class TextbookSelectionService {
         selection.setSemester(normalized.getSemester());
         selection.setStudentCount(normalized.getStudentCount());
         selection.setReason(normalized.getReason());
+        selection.setBookRole(normalized.getBookRole());
+        selection.setAcceptOldEdition(normalized.getAcceptOldEdition());
+        selection.setLatestUseDate(normalized.getLatestUseDate());
         try {
             selectionMapper.insert(selection);
         } catch (DuplicateKeyException e) {
@@ -189,6 +192,9 @@ public class TextbookSelectionService {
         normalized.setSemester(semester);
         normalized.setStudentCount(dto.getStudentCount());
         normalized.setReason(trimToNull(dto.getReason()));
+        normalized.setBookRole(dto.getBookRole());
+        normalized.setAcceptOldEdition(dto.getAcceptOldEdition());
+        normalized.setLatestUseDate(dto.getLatestUseDate());
         return normalized;
     }
 

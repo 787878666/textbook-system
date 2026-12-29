@@ -3,6 +3,7 @@ package com.example.textbook.vo;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -15,6 +16,11 @@ public class SelectionVO {
     private String semester;
     private Integer studentCount;
     private String reason;
+    private Integer bookRole;
+    private String bookRoleName;
+    private Integer acceptOldEdition;
+    private String acceptOldEditionName;
+    private LocalDate latestUseDate;
     private Integer status;
     private String statusName;
     private LocalDateTime submitTime;
