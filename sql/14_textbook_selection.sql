@@ -147,6 +147,8 @@ CREATE TABLE order_item (
   use_old_qty  INT          NOT NULL DEFAULT 0 COMMENT '旧书满足数量：选旧书人数，且不超过旧书可用量 used_stock - used_locked_stock',
   use_stock_qty INT         NOT NULL DEFAULT 0 COMMENT '新书库存满足数量：剩余需求中由新书库存抵扣的部分',
   purchase_qty INT GENERATED ALWAYS AS (quantity - use_old_qty - use_stock_qty) STORED COMMENT '需采购数量 = 需求数量 - 旧书满足 - 新书库存满足',
+  chosen_count INT          NOT NULL DEFAULT 0 COMMENT '已选书人数，选书时原子占用、取消时释放，不能超过 quantity',
+  old_chosen_count INT      NOT NULL DEFAULT 0 COMMENT '已选旧书人数，选旧书时原子占用、改选取消时释放，不能超过 use_old_qty',
   unit_price   DECIMAL(10,2) NOT NULL COMMENT '新书单价快照（旧书按 50% 计价）',
   amount       DECIMAL(12,2) GENERATED ALWAYS AS (quantity * unit_price) STORED COMMENT '新书口径金额 = 数量 * 单价',
   status       TINYINT      NOT NULL DEFAULT 0 COMMENT '0待确认 1已确认 2已入库 3已发放',
@@ -157,7 +159,9 @@ CREATE TABLE order_item (
   KEY idx_batch (batch_id),
   KEY idx_selection (selection_id),
   CONSTRAINT chk_use_qty CHECK (use_old_qty >= 0 AND use_stock_qty >= 0
-                                AND use_old_qty + use_stock_qty <= quantity)
+                                AND use_old_qty + use_stock_qty <= quantity),
+  CONSTRAINT chk_chosen_count CHECK (chosen_count >= 0 AND old_chosen_count >= 0
+                                AND old_chosen_count <= chosen_count)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='征订批次明细表';
 
 -- 9. 学生教材领用表 -------------------------------------------
