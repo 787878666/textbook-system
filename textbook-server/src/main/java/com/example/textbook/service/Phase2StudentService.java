@@ -27,6 +27,7 @@ public class Phase2StudentService {
     private final Phase2ReservationService reservations;
     private final OrderItemMapper itemMapper;
     private final StudentTextbookMapper studentMapper;
+    private final OrderChoiceService choices;
     private final OrderFulfillmentMapper fulfillment;
     private final SysUserMapper userMapper;
 
@@ -286,9 +287,7 @@ public class Phase2StudentService {
                 if (rec.getBookType() != null && rec.getBookType() == 2) {
                     reservations.releaseForRecord(rec.getId(), "CANCELLED");
                 }
-                if (studentMapper.deleteUnpaid(rec.getId()) != 1) {
-                    throw new BizException(400, "选书记录状态已变化，请刷新后重试");
-                }
+                choices.deleteUnpaid(rec);
             }
         }
         Map<String, Object> wait = core.selectWaitlist(itemId, studentId);
@@ -327,10 +326,10 @@ public class Phase2StudentService {
         if (replaceRecordId != null) {
             // 改等旧书只允许替换本人本明细的未付新书。后续任何校验失败都恢复原选择。
             if (selected == null || !replaceRecordId.equals(selected.getId())
-                    || !Integer.valueOf(1).equals(selected.getBookType())
-                    || studentMapper.deleteUnpaid(replaceRecordId) != 1) {
+                    || !Integer.valueOf(1).equals(selected.getBookType())) {
                 throw new BizException(400, "选书记录已变化，请刷新后重新确认");
             }
+            choices.deleteUnpaid(selected);
         } else if (selected != null) {
             throw new BizException(400, "您已选择这本教材，无需候补");
         }
@@ -386,7 +385,7 @@ public class Phase2StudentService {
                         throw new BizException(400, "候补名额已付款，不能取消候补");
                     }
                     reservations.releaseForRecord(recordId, "CANCELLED");
-                    studentMapper.deleteUnpaid(recordId);
+                    choices.deleteUnpaid(locked);
                 }
             }
             return;

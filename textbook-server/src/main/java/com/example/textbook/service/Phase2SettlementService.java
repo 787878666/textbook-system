@@ -113,7 +113,7 @@ public class Phase2SettlementService {
 
         // 冻结前已存在未付旧书占用全部释放并删除未付记录；候补不再递补，直接取消。
         reservations.releaseAllUnpaidAtClose(batchId);
-        core.deleteUnpaidRecordsByBatch(batchId);
+        if (core.deleteUnpaidRecordsByBatch(batchId) > 0) core.recountChoices(batchId);
 
         List<Long> textbookIds = details.values().stream().map(d -> lng(d.get("textbookId"))).distinct().sorted().toList();
         // 先按教材顺序锁实物行，再扣除旧批次已到未发的采购量。新批到货已写实体锁。

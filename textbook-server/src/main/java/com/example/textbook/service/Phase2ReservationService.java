@@ -29,6 +29,7 @@ public class Phase2ReservationService {
     private final OrderFulfillmentMapper fulfillment;
     private final OrderTextbookStockMapper stocks;
     private final StudentTextbookMapper studentMapper;
+    private final OrderChoiceService choices;
     private final TextbookMapper textbookMapper;
     private final OrderBatchMapper batchMapper;
     private final SysUserMapper userMapper;
@@ -178,9 +179,7 @@ public class Phase2ReservationService {
             }
             if (record != null) {
                 if (Integer.valueOf(2).equals(record.getBookType())) releaseForRecord(record.getId(), "CANCELLED");
-                if (studentMapper.deleteUnpaid(record.getId()) != 1) {
-                    throw new BizException(400, "选书记录已变化，请刷新后再调整名单");
-                }
+                choices.deleteUnpaid(record);
             }
             core.deleteSelfSupply(item.getId(), studentId);
         }
@@ -223,7 +222,7 @@ public class Phase2ReservationService {
             record.setOrderItemId(itemId);
             record.setStudentId(studentId);
             record.setBookType(2);
-            studentMapper.insert(record);
+            choices.insert(record, true);
             core.insertReservation(batchId, itemId, null, record.getId(), textbookId, 2, 1,
                     "STOCK", "HELD", expiry, null);
             if (core.updateWaitlist(waitId, "WAITING", "OFFERED", record.getId()) != 1) {
@@ -493,7 +492,7 @@ public class Phase2ReservationService {
                         core.updateWaitlist(val(offered, "id"), "OFFERED", "EXPIRED", null);
                     }
                     releaseRow(hold, "RELEASED", op, "旧书短时占用超时自动释放");
-                    studentMapper.deleteUnpaid(recordId);
+                    choices.deleteUnpaid(record);
                     promoteWaitlist(val(hold, "orderItemId"), integer(hold, "quantity"), op);
                     expired++;
                 }

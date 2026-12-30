@@ -71,8 +71,8 @@ class ClosePaymentRaceTest {
                 VALUES(?,?, '2026-2027-1',DATE_ADD(NOW(),INTERVAL 1 DAY),1,?)
                 """, "RB" + code, "截止竞争批次-" + code, adminId);
         long itemId = insert("""
-                INSERT INTO order_item(batch_id,selection_id,quantity,use_old_qty,use_stock_qty,unit_price,status)
-                VALUES(?,?,1,0,1,42.01,1)
+                INSERT INTO order_item(batch_id,selection_id,quantity,use_old_qty,use_stock_qty,unit_price,status,chosen_count)
+                VALUES(?,?,1,0,1,42.01,1,1)
                 """, batchId, selectionId);
         long recordId = insert("""
                 INSERT INTO student_textbook(order_item_id,student_id,book_type,pay_status,pay_amount,receive_status)

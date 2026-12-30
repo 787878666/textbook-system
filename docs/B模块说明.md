@@ -13,9 +13,10 @@
 | 实体 | `entity/TextbookSelection.java`、`entity/SelectionReview.java` |
 | Mapper | `mapper/TextbookSelectionMapper.java`（申报分页、详情、统计、新增、重新提交、撤回、条件更新状态）、`mapper/SelectionReviewMapper.java`（审核写入与历史查询）、`mapper/SelectionReferenceMapper.java`（教师课程、在用教材选项） |
 | Service | `service/TextbookSelectionService.java`（教师申报业务、统计、重复申报与归属校验）、`service/SelectionReviewService.java`（单条审核、批量审核、事务回滚、审核历史） |
-| Controller | `controller/TeacherSelectionController.java`（`/api/teacher/selections`）、`controller/AdminSelectionController.java`（`/api/admin/selections`） |
-| DTO | `dto/SelectionDTO.java`、`dto/ReviewDTO.java`、`dto/BatchReviewDTO.java` |
-| VO | `vo/SelectionVO.java`、`vo/ReviewVO.java`、`vo/CourseOptionVO.java`、`vo/TextbookOptionVO.java`、`vo/SelectionStatsVO.java`、`vo/BatchReviewResultVO.java` |
+| Controller | `controller/TeacherSelectionController.java`（`/api/teacher/selections`）、`controller/AdminSelectionController.java`（`/api/admin/selections`）、`controller/TeacherPortalController.java`（`/api/teacher/portal`） |
+| 教师门户 | `service/TeacherPortalService.java`、`mapper/TeacherPortalMapper.java`：班级征订只读汇总、审核历史分页、教材反馈提交与查询 |
+| DTO | `dto/SelectionDTO.java`、`dto/ReviewDTO.java`、`dto/BatchReviewDTO.java`、`dto/TextbookFeedbackDTO.java`、`dto/ChangePasswordDTO.java` |
+| VO | `vo/SelectionVO.java`、`vo/ReviewVO.java`、`vo/CourseOptionVO.java`、`vo/TextbookOptionVO.java`、`vo/SelectionStatsVO.java`、`vo/BatchReviewResultVO.java`、`vo/TeacherCourseOverviewVO.java`、`vo/TeacherFulfillmentVO.java`、`vo/TeacherHistoryVO.java`、`vo/TextbookFeedbackVO.java` |
 
 前端（`textbook-web`）：
 
@@ -32,6 +33,10 @@
   - 查看详情与审核历史
   - 单条通过/驳回
   - 勾选多条待审核申报后批量通过/驳回
+- `src/views/teacher/Fulfillment.vue`：班级征订情况，只读查看本人已通过课程对应的批次、需求、已缴费新旧书人数、已领取和待补缺口
+- `src/views/teacher/History.vue`：本人跨申报的审核历史，支持审核结果与关键字筛选
+- `src/views/teacher/Feedback.vue`：选择教材、反馈类型并提交教材反馈，查看自己的处理状态和教务回复
+- `src/views/teacher/Profile.vue`：查看个人资料，验证原密码后修改登录密码
 - 路由与菜单：`src/router/index.js`、`src/layouts/MainLayout.vue`
 - 请求封装：复用 A 模块的 `src/utils/request.js`，自动携带 JWT
 
@@ -41,6 +46,7 @@
 - `sql/15_selection_demo_data.sql`：B 模块演示教师、班级、课程、教材数据，脚本可重复执行
 - `sql/16_selection_unique_guard.sql`：旧库补唯一索引的升级脚本，可重复执行
 - `sql/19_selection_teaching_fields.sql`：旧库补充教材性质、是否接受旧版、最晚用书日字段，可重复执行
+- `sql/20_teacher_feedback.sql`：新增 `textbook_feedback` 教师教材反馈表
 
 ## 二、状态流转与业务规则
 
@@ -126,8 +132,14 @@ SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pending
 | PUT | `/api/teacher/selections/{id}/withdraw` | 撤回待审核申报 |
 | GET | `/api/teacher/selections/options/courses` | 当前教师的授课课程选项 |
 | GET | `/api/teacher/selections/options/textbooks` | 在用教材选项 |
+| GET | `/api/teacher/portal/fulfillment` | 本人已通过课程的征订批次、缴费、领取与缺口只读汇总 |
+| GET | `/api/teacher/portal/history` | 本人审核历史分页，支持 result、keyword |
+| GET | `/api/teacher/portal/feedbacks` | 本人教材反馈分页 |
+| POST | `/api/teacher/portal/feedbacks` | 提交教材反馈 |
 
 班级下拉复用 A 模块 `GET /api/admin/classes/options`，登录用户均可访问。
+
+个人中心复用 `GET /api/auth/me` 获取当前用户资料，并通过 `PUT /api/auth/password` 校验原密码后修改登录密码。
 
 教务端（需 ADMIN）：
 
@@ -162,6 +174,13 @@ SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pending
 - 审核成功后清空选择，并同时刷新列表与统计栏。
 - 审核意见列显示最新审核意见，详情弹窗可查看最近审核信息，审核记录弹窗按时间倒序展示历史。
 
+### 5.3 教师门户
+
+- 班级征订情况只读取 `textbook_selection` 中本人已通过的申报，并关联 `order_batch`、`order_item`、`student_textbook` 做汇总，不修改 C 模块数据。
+- 历史记录从 `selection_review` 查询本人所有申报的多轮审核记录，按审核时间倒序排列。
+- 教材反馈保存到独立表 `textbook_feedback`，教师只能查看自己提交的反馈；新反馈状态为待处理，教务回复后展示回复内容。
+- 个人中心只展示当前登录用户资料；修改密码必须原密码校验通过，新密码使用 BCrypt 重新加密保存。
+
 ## 六、与其他模块的衔接
 
 - **A 模块**：提供 JWT 登录、角色拦截、当前用户上下文、用户与班级选项。教师只能访问 `/api/teacher/**`，教务只能访问 `/api/admin/**`。
@@ -177,6 +196,7 @@ SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pending
 2. 执行 `sql/15_selection_demo_data.sql`。
 3. 旧库补唯一索引时执行 `sql/16_selection_unique_guard.sql`。
 4. 旧库补充用书要求字段时执行 `sql/19_selection_teaching_fields.sql`。
+5. 使用教师教材反馈前执行 `sql/20_teacher_feedback.sql`。
 
 演示账号：
 
@@ -222,6 +242,7 @@ SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pending
 - 前端构建通过；审核页统计栏、单条审核、批量审核及教师快捷筛选均已通过浏览器检查。
 - 教师课程概览按教师隔离，新增、撤回、通过后卡片状态能同步更新；卡片快捷申报和进度步骤条已通过浏览器检查。
 - 教材性质、旧版要求、最晚用书日已从数据库贯通到课程卡片、申报详情和重新申报回填；升级脚本可重复执行。
+- 教师个人中心改密、班级征订汇总、审核历史筛选和教材反馈提交/查询均已通过接口与浏览器测试。
 - 当前后端 Maven 打包与前端 `npm run build` 均通过。
 - 已有旧库先用 `sql/19_selection_teaching_fields.sql` 补齐结构。新演示库仅在插入演示申报时设置教学要求。`sql/20_phase1_demo_selfcheck.sql` 只读核对演示名单、教师课程、班级人数、教材版次和申报样例。已有库中教师自定义值与样例不同需要核实，不能据此覆盖。
 - 口径说明：班级表 `student_count` 是计划人数，`sys_user` 已启用学生是实际在册账号，`textbook_selection.student_count` 是教师申报预计用书人数，三者不能混用。`accept_old_edition=0` 只表示不接受旧版次，不等于禁止同版次二手教材；C 模块的旧书供给不因该字段被禁用。

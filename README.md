@@ -42,8 +42,10 @@ textbook-system/
 - 库名：`textbook_db`，字符集 utf8mb4
 - 新库执行 `sql/14_textbook_selection.sql`（已包含 B 的教材性质、旧版要求和最晚用书日字段）；需要演示数据时依次执行 `15`、`16_selection_unique_guard`、`16_order_demo_data`。
 - 使用 D 模块前在同一库执行 [17_inventory_recycle.sql](sql/17_inventory_recycle.sql)。该脚本可重复执行，保留原数据。
-- 本版启动前须在 19、21 号升级完成后执行 [22 号校园书市](sql/22_campus_market.sql)。回收单查询和预约到期任务也会读取这些表。已有库先备份，核实脚本的目标库名，只补缺失的升级。
-- **旧库升级**可使用 [19 号脚本](sql/19_selection_teaching_fields.sql) 补充 B 的三个教学字段；第二阶段统一按顺序执行 19 后再执行可重复的 [21 号脚本](sql/21_phase2_flow.sql)。21 号增加名单、需求、预占归属、结算、采购收货、独立增补、预约与站内通知，旧批次默认保留整笔流程，不迁移或重写既有生成列。
+- **已有库先备份，暂停写入，核对目标库及已执行的脚本。** 19、20 号各有两个文件，按文件名区分。不要按编号批量重跑。
+- [19_selection_teaching_fields.sql](sql/19_selection_teaching_fields.sql) 补充教学字段。**选中目标库后**运行 [19_order_item_chosen_count.sql](sql/19_order_item_chosen_count.sql)，补齐并核对选书总人数和旧书人数。若旧版应用在计数列建好后仍写入过选书记录，也应执行本脚本并检查末尾的对账查询。新版 14 全新建库可跳过。
+- 使用教师反馈须执行 [20_teacher_feedback.sql](sql/20_teacher_feedback.sql)。同号的 [20_phase1_demo_selfcheck.sql](sql/20_phase1_demo_selfcheck.sql) 仅用于演示库只读自检。
+- 接着核对 [21 号采购与名单](sql/21_phase2_flow.sql) 和 [22 号校园书市](sql/22_campus_market.sql)。旧批次仍按整笔到货履约，新批次按实际支付份额结算。回收查询和预约到期任务也会读取 22 号表。
 - 16 号演示数据脚本只用于演示库初始化，新建申报时写入示例要求，不覆盖已有教师设置。只读检查见 [库存对账](sql/18_inventory_check.sql) 和 [演示名单与版本自检](sql/20_phase1_demo_selfcheck.sql)。`18` 已兼容两套流程，但只做诊断，不自动修复旧数据。不要在真实日常库运行演示或测试脚本。
 
 ## 第一阶段主流程与回归验证
@@ -92,7 +94,7 @@ textbook-system/
 
 ### 功能范围
 
-- 教师端：查看个人申报统计和“我的授课课程”待办卡片，可从课程卡片快捷新增、编辑或重新申报；申报时填写教材性质（必备/参考）、是否接受旧版和最晚用书日；支持按课程学期筛选、查看申报进度与驳回原因，编辑或撤回待审核申报。
+- 教师端：查看个人申报统计和“我的授课课程”待办卡片，可从课程卡片快捷新增、编辑或重新申报；申报时填写教材性质（必备/参考）、是否接受旧版和最晚用书日；另提供班级征订情况、审核历史记录、教材反馈和个人中心（资料查看、修改密码）。
 - 教务端：查看全部/待审核/通过/驳回/撤回数量统计，按状态/学期/关键字筛选全部申报、查看申报详情、单条或批量通过/驳回、查看每条申报的历史审核记录。
 - 数据规则：教师只能操作自己的申报；同一课程、班级、学期不可重复申报，数据库唯一索引兜底防并发重复；只有待审核记录可以审核或撤回；驳回必须填写意见。
 - 审核事务：更新申报状态和写入审核记录在同一个事务内，并通过“仅当状态为待审核才更新”的条件防止重复审核。
@@ -110,6 +112,7 @@ source sql/15_selection_demo_data.sql;
 ```sql
 source sql/16_selection_unique_guard.sql;
 source sql/19_selection_teaching_fields.sql;
+source sql/20_teacher_feedback.sql;
 ```
 
 演示账号：
@@ -128,6 +131,11 @@ source sql/19_selection_teaching_fields.sql;
   - `GET /overview/courses` 我的授课课程概览（班级、人数、学分、当前申报状态及教材）
   - `POST` 新增申报，`PUT /{id}` 修改并重新提交，`PUT /{id}/withdraw` 撤回
   - `GET /options/courses` 本人课程，`GET /options/textbooks` 在用教材
+- 教师门户 `/api/teacher/portal`
+  - `GET /fulfillment` 本人已通过课程的征订批次、缴费、领取和缺口只读汇总
+  - `GET /history` 本人跨申报的审核历史分页，支持结果和关键字筛选
+  - `GET /feedbacks` 本人教材反馈分页，`POST /feedbacks` 提交教材反馈
+- 个人中心：`GET /api/auth/me` 查看本人资料，`PUT /api/auth/password` 验证原密码后修改登录密码
 - 教务端 `/api/admin/selections`
   - `GET` 分页查询全部申报，`GET /{id}` 详情
   - `GET /stats` 全部/待审核/通过/驳回/撤回数量统计

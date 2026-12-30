@@ -119,7 +119,8 @@
 
               <div class="card-actions">
                 <template v-if="canActOn(card)">
-                  <template v-if="card.choiceState === 'NOT_SELECTED'">
+                  <el-tag v-if="card.choiceState === 'NOT_SELECTED' && allSeatsTaken(card)" type="info">名额已满</el-tag>
+                  <template v-else-if="card.choiceState === 'NOT_SELECTED'">
                     <el-button
                       type="primary"
                       :loading="actingKey === actionKey(card, 'new')"
@@ -206,6 +207,7 @@
                   </template>
                   <span v-else class="muted-tip">当前状态暂无可办理操作</span>
                 </template>
+                <span v-else-if="isClosedUnpaid(card)" class="readonly-tip">已截止，未缴费</span>
                 <span v-else class="readonly-tip">当前不可操作，请查看履约进度与截止时间</span>
               </div>
 
@@ -436,6 +438,13 @@
           <el-table-column label="应付金额" width="100" align="right">
             <template #default="{ row }">{{ serverAmount(row.amountDue) }}</template>
           </el-table-column>
+          <el-table-column label="批次状态" width="96" align="center">
+            <template #default="{ row }">
+              <el-tag :type="row.batchStatus === 1 && beforeCutoff(row.deadline, now) ? 'success' : 'info'">
+                {{ row.batchStatus === 1 && !beforeCutoff(row.deadline, now) ? '已截止' : row.batchStatusName }}
+              </el-tag>
+            </template>
+          </el-table-column>
           <el-table-column label="缴费" width="94" align="center">
             <template #default="{ row }">
               <el-tag :type="Number(row.payStatus) === 1 ? 'success' : 'info'">{{ row.payStatusName || (Number(row.payStatus) === 1 ? '已缴费' : '未缴费') }}</el-tag>
@@ -547,6 +556,7 @@ import {
   describeCardProgress,
   buildPendingPayments,
   caseTarget,
+  allSeatsTaken,
   canChooseNew,
   cardStillOpen,
   paymentConfirmMessage,
@@ -766,6 +776,11 @@ function actionKey(card, action) {
 
 function canActOn(card) {
   return card?.actionable === true && !overviewError.value && !overviewLoading.value && cardStillOpen(card, now.value)
+}
+
+function isClosedUnpaid(card) {
+  return card.recordId != null && card.payStatus === 0
+    && (card.batchStatus >= 2 || !beforeCutoff(card.deadline, now.value))
 }
 
 async function runAction(card, action, task, successText) {

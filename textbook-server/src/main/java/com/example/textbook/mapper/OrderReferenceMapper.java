@@ -16,7 +16,7 @@ public interface OrderReferenceMapper {
                    s.textbook_id, t.isbn, t.title AS textbook_title, t.publisher, t.edition, t.price,
                    s.teacher_id, u.real_name AS teacher_name,
                    s.class_id, cl.class_no, cl.class_name, cl.student_count AS class_student_count,
-                   s.semester, s.student_count, s.status, s.active_version
+                   s.semester, s.student_count, s.status, s.active_version, t.status AS textbook_status
             FROM textbook_selection s
             JOIN course c ON c.id = s.course_id
             JOIN textbook t ON t.id = s.textbook_id
@@ -35,6 +35,7 @@ public interface OrderReferenceMapper {
             """ + CANDIDATE_COLUMNS + """
             WHERE s.status = 1
               AND s.active_version = 1
+              AND t.status = 1
               AND s.semester = #{semester}
               AND NOT EXISTS (SELECT 1 FROM order_item oi WHERE oi.selection_id = s.id)
             ORDER BY s.id ASC

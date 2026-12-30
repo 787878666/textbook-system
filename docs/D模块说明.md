@@ -4,7 +4,7 @@
 
 使用 JDK 21、MySQL 8 和仓库原有前端依赖。新库先执行 [14 建表](../sql/14_textbook_selection.sql)，需要演示数据时可依次导入 15、16 唯一索引补丁和 C 的 16_order_demo_data.sql。已有基础表的库直接执行 [17 回收升级](../sql/17_inventory_recycle.sql)，不要重复建库。旧库若还缺教师工作台的教学字段，需执行 [19 教学字段升级](../sql/19_selection_teaching_fields.sql)。16 号演示脚本仅在新建演示申报时写入样例要求。
 
-17 号脚本增加回收主表、回收明细表，给旧书验收记录增加可空的明细关联和唯一索引。当前版本还需依次核对 19、[21 号采购与名单](../sql/21_phase2_flow.sql) 和 [22 号校园书市](../sql/22_campus_market.sql)。已有库先备份，只补缺失项。开发机上的申请和付款数据不会随 Git 提交同步。
+17 号脚本增加回收主表、回收明细表，给旧书验收记录增加可空的明细关联和唯一索引。已有库先备份，按[数据库说明](../README.md#数据库)核对教学字段、选书计数、教师反馈、采购名单与书市表。新版 14 已含选书计数，旧库可在停写后运行 19_order_item_chosen_count.sql 补列并回填历史记录。
 
 ## 个人书架和校园二手书市
 
@@ -29,7 +29,7 @@
 
 ## 运行测试
 
-在**独立临时 MySQL 8 实例/数据目录**中创建 `textbook_d_test`。按顺序导入当前 `sql/14`、`15`、`16_selection_unique_guard`、`16_order_demo_data`、`17`、`19`、`21`、`22` 的副本，并在副本里把 `textbook_db` 全部替换成 `textbook_d_test`。不要对日常库执行。设置仅指向该临时实例的 `DB_USERNAME`、`DB_PASSWORD`、`INVENTORY_TEST_PORT`，JDK 21 下在 textbook-server 运行下列命令。
+在**独立临时 MySQL 8 实例/数据目录**中创建 `textbook_d_test`。按顺序导入当前 `sql/14`、`15`、`16_selection_unique_guard`、`16_order_demo_data`、`17`、`19_selection_teaching_fields`、`20_teacher_feedback`、`21`、`22` 的副本，并在副本里把 `textbook_db` 全部替换成 `textbook_d_test`。不要对日常库执行。设置仅指向该临时实例的 `DB_USERNAME`、`DB_PASSWORD`、`INVENTORY_TEST_PORT`，JDK 21 下在 textbook-server 运行下列命令。
 
 ```powershell
 mvn.cmd -o '-Dstyle.color=never' test

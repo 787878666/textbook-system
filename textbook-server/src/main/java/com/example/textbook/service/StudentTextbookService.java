@@ -33,7 +33,7 @@ import java.util.Set;
  * 规则：
  * 1. 只有启用且已绑定班级的学生可写；批次须为征订中且截止时间严格晚于服务器当前时间；
  * 2. 同一明细的写操作先锁 order_item，再锁 student_textbook，并在 READ_COMMITTED 下重新读取名额；
- * 3. 总人数不超过 quantity，旧书不超过 use_old_qty，新书不超过 use_stock_qty + purchase_qty；
+ * 3. 旧批次按总人数及新旧配额限制，名单批次按名单及实时旧书库存限制。所有选书同步更新计数列；
  * 4. 金额只按服务端单价快照计算：新书全价，旧书 50%，均 HALF_UP 保留两位。
  */
 @Service
@@ -47,6 +47,7 @@ public class StudentTextbookService {
     private static final BigDecimal OLD_BOOK_RATE = new BigDecimal("0.5");
 
     private final StudentTextbookMapper studentTextbookMapper;
+    private final OrderChoiceService choices;
     private final OrderItemMapper itemMapper;
     private final SysUserMapper userMapper;
     private final OrderFulfillmentMapper fulfillmentMapper;
@@ -126,7 +127,7 @@ public class StudentTextbookService {
         record.setStudentId(student.getId());
         record.setBookType(dto.getBookType());
         try {
-            studentTextbookMapper.insert(record);
+            choices.insert(record, phase2);
         } catch (DuplicateKeyException e) {
             throw new BizException(400, "您已选过这本教材，可在列表中改选或取消");
         }
@@ -167,16 +168,10 @@ public class StudentTextbookService {
                 reservations.holdOldForRecord(item.getBatchId(), item.getId(), id,
                         item.getTextbookId(), item.getDeadline());
             }
-            if (studentTextbookMapper.updateBookType(id, bookType) == 0) {
-                throw new BizException(400, "改选失败，记录状态已变化，请刷新后重试");
-            }
-            return;
+        } else {
+            validateQuota(item, record.getBookType(), bookType);
         }
-        validateQuota(item, record.getBookType(), bookType);
-
-        if (studentTextbookMapper.updateBookType(id, bookType) == 0) {
-            throw new BizException(400, "改选失败，记录状态已变化，请刷新后重试");
-        }
+        choices.change(record, bookType, phase2(item));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
@@ -194,9 +189,7 @@ public class StudentTextbookService {
         if (phase2(item)) {
             reservations.releaseForRecord(id, "CANCELLED");
         }
-        if (studentTextbookMapper.deleteUnpaid(id) == 0) {
-            throw new BizException(400, "取消失败，记录状态已变化，请刷新后重试");
-        }
+        choices.deleteUnpaid(record);
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)

@@ -351,12 +351,17 @@ export function canChooseNew(card) {
   return card?.flowMode === 1 || Number(card?.newRemain) > 0
 }
 
+export function allSeatsTaken(card) {
+  return card?.flowMode === 0 && card.newRemain === 0 && card.oldRemain === 0
+}
+
 export function supplementPrice(choice, bookType) {
   if (!choice) return null
   return bookType === 1 ? choice.newPrice : bookType === 2 ? choice.oldPrice : null
 }
 
 export function cardStillOpen(card, now) {
+  if (card?.batchStatus != null && (Number(card.batchStatus) !== 1 || !card.deadline)) return false
   return card?.actionable !== false && (!card?.deadline || beforeCutoff(card.deadline, now))
     && (!card?.holdExpiresAt || beforeCutoff(card.holdExpiresAt, now))
 }

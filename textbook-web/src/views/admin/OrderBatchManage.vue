@@ -757,7 +757,7 @@ function handleClose(row) {
 function handleFinish(row) {
   confirmAction(
     row.flowMode === 1 ? `请确认教材已领清、欠交与需求单都已处理。完成「${row.batchName}」吗？`
-      : `完成批次会释放未用完的库存预占。确定完成「${row.batchName}」吗？`,
+      : `请确认采购教材已全部到货入库、已缴费学生都已领书。完成「${row.batchName}」后将释放未使用的库存预占，确定完成吗？`,
     `/admin/order-batches/${row.id}/finish`,
     '批次已完成'
   )

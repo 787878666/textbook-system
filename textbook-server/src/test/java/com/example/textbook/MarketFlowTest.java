@@ -54,6 +54,7 @@ class MarketFlowTest extends Phase2TestSupport {
         long batch = createNewBatch(selection,term,"书市");
         long item = number("SELECT id FROM order_item WHERE batch_id=?", batch);
         long row = insert("INSERT INTO student_textbook(order_item_id,student_id,book_type,pay_status) VALUES(?,?,1,1)", item, sellerId);
+        db.update("UPDATE order_item SET chosen_count=1 WHERE id=?", item);
         assertEquals(0, ok(seller, post(API + "/shelf"), null).size());
         db.update("UPDATE student_textbook SET receive_status=1 WHERE id=?", row);
         db.update("""

@@ -31,4 +31,6 @@ public class SelectionCandidateVO {
     private Integer status;
     /** 是否为后续批次的有效版本。 */
     private Integer activeVersion;
+    /** 教材状态：1在用 0停用 */
+    private Integer textbookStatus;
 }

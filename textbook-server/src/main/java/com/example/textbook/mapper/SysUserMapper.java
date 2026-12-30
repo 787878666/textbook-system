@@ -15,6 +15,9 @@ public interface SysUserMapper {
     @Select("SELECT * FROM sys_user WHERE username = #{username}")
     SysUser selectByUsername(@Param("username") String username);
 
+    @Select("SELECT * FROM sys_user WHERE id = #{id}")
+    SysUser selectWithPasswordById(@Param("id") Long id);
+
     @Select("SELECT id, username, real_name, role, class_id, college, phone, status, create_time FROM sys_user WHERE id = #{id}")
     SysUser selectById(@Param("id") Long id);
 

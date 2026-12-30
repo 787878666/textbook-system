@@ -46,3 +46,18 @@ test('补订价格以教务选中的版本和后端报价为准，切换新旧�
   assert.equal(flow.supplementPrice(choice, 2), 21.01)
   assert.equal(flow.supplementPrice(undefined, 1), null)
 })
+
+test('仅旧批次新旧两类都没有余量时展示满额，名单批次允许按实购选新书', () => {
+  const card = { flowMode: 0, newRemain: 0, oldRemain: 0 }
+  assert.equal(flow.allSeatsTaken(card), true)
+  assert.equal(flow.allSeatsTaken({ ...card, oldRemain: 1 }), false)
+  assert.equal(flow.allSeatsTaken({ ...card, newRemain: 1 }), false)
+  assert.equal(flow.allSeatsTaken({ ...card, flowMode: 1 }), false)
+})
+
+test('批次已关闭、截止时间已到或在读数据失效时不可继续支付', () => {
+  assert.equal(flow.cardStillOpen({ ...item, batchStatus: 2 }, cutoff - 1), false)
+  assert.equal(flow.cardStillOpen({ ...item, batchStatus: 1 }, cutoff), false)
+  assert.equal(flow.cardStillOpen({ ...item, batchStatus: 1, deadline: null }, cutoff), false)
+  assert.equal(flow.cardStillOpen({ ...item, batchStatus: 1 }, cutoff - 1), true)
+})

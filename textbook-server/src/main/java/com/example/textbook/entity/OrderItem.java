@@ -19,6 +19,8 @@ public class OrderItem {
     private Integer useOldQty;
     private Integer useStockQty;
     private Integer purchaseQty;
+    private Integer chosenCount;
+    private Integer oldChosenCount;
     private BigDecimal unitPrice;
     private BigDecimal amount;
     private Integer status;

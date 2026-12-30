@@ -40,6 +40,91 @@ class Phase2RegressionTest extends Phase2TestSupport {
     private long record(long student,long item) {
         return number("select id from student_textbook where student_id=? and order_item_id=?",student,item);
     }
+
+    private void checkChoices(Scene s, int total, int old) {
+        var item = batches.items(s.batch).getFirst();
+        assertEquals(total, item.getChosenCount());
+        assertEquals(old, item.getOldChosenCount());
+        assertEquals(total - old, item.getNewChosenCount());
+        assertEquals(total, number("SELECT chosen_count FROM order_item WHERE id=?",s.item));
+        assertEquals(old, number("SELECT old_chosen_count FROM order_item WHERE id=?",s.item));
+        assertEquals(total, number("SELECT COUNT(*) FROM student_textbook WHERE order_item_id=?",s.item));
+    }
+
+    @Test
+    void disabledBooksAreExcludedAtCreationAndRecheckedAtPublication() {
+        var s = sceneWith(book("停用教材", "42.00", 1, 0), false);
+        db.update("UPDATE textbook SET status=0 WHERE id=?",s.book);
+        assertThrows(BizException.class, () -> batches.publish(s.batch));
+        assertEquals(0,number("SELECT status FROM order_batch WHERE id=?",s.batch));
+        assertEquals(0,number("SELECT COUNT(*) FROM course_roster_snapshot WHERE course_id=?",s.course));
+        batches.deleteDraft(s.batch);
+        assertTrue(batches.candidates(sem).stream().noneMatch(c -> c.getId() == s.selection));
+        assertThrows(BizException.class, () -> createNewBatch(s.selection,sem,"停用"));
+    }
+
+    @Test
+    void legacyUnpaidOrderPreventsPrematureCompletionAndQuotaChangesStayAtomic() throws Exception {
+        var s = sceneWith(book("旧流程","42.00",1,1),false);
+        db.update("UPDATE order_batch SET flow_mode=0 WHERE id=?",s.batch);
+        batches.publish(s.batch);
+        long id = asStudent(s.a, () -> orders.choose(choice(s.item,1)));
+        checkChoices(s,1,0);
+        asStudent(s.a, () -> orders.changeBookType(id,2));
+        asStudent(s.a, () -> orders.changeBookType(id,2));
+        checkChoices(s,1,1);
+        asStudent(s.a, () -> orders.changeBookType(id,1));
+        checkChoices(s,1,0);
+        buy(s.b,s.item,2,"21.00");
+        checkChoices(s,2,1);
+        batches.deliver(record(s.b,s.item));
+        assertNotEquals(3,number("SELECT status FROM order_item WHERE id=?",s.item));
+        asStudent(s.a, () -> orders.cancel(id));
+        checkChoices(s,1,1);
+    }
+
+    @Test
+    void rosterCountersFollowWaitlistSelfSupplyAndClosingEvenAboveForecast() throws Exception {
+        var s = sceneWith(book("名单","42.00",0,1),false);
+        batches.updateItemQuantity(s.batch, s.item, 1);
+        batches.publish(s.batch);
+        long first = asStudent(s.a, () -> orders.choose(choice(s.item,2)));
+        long second = asStudent(s.b, () -> orders.choose(choice(s.item,1)));
+        checkChoices(s,2,1);
+        assertThrows(BizException.class, () -> asStudent(s.b, () -> orders.changeBookType(second,2)));
+        checkChoices(s,2,1);
+        var waiting = asStudent(s.b, () -> purchase.joinWaitlist(s.item,second));
+        checkChoices(s,1,1);
+        asStudent(s.a, () -> orders.changeBookType(first,1));
+        checkChoices(s,2,1);
+        asStudent(s.b, () -> purchase.cancelWaitlist(((Number) waiting.get("id")).longValue()));
+        checkChoices(s,1,0);
+        asStudent(s.a, () -> purchase.markSelf(s.item,"自备"));
+        checkChoices(s,0,0);
+        asStudent(s.b, () -> orders.choose(choice(s.item,2)));
+        checkChoices(s,1,1);
+        batches.close(s.batch);
+        checkChoices(s,0,0);
+    }
+
+    @Test
+    void teacherPortalTracksSettledOutstandingCopiesInsteadOfForecast() throws Exception {
+        var s = scene(0,0);
+        String token = jwt.createToken(s.teacher, "TEACHER");
+        String url = "/api/teacher/portal/fulfillment";
+        buy(s.a,s.item,1,"42.00");
+        batches.close(s.batch);
+        var item = ok(token,get(url),null).get(0);
+        assertEquals(2, item.path("purchaseQty").asInt(-1));
+        assertEquals(1, item.path("shortageQty").asInt(-1));
+        long id = po(settlement(s.item),"SETTLEMENT",1);
+        procurement.receive(id,receipt(unique("R"),poLine(id),1,0,0,0));
+        assertEquals(0,ok(token,get(url),null).get(0).path("shortageQty").asInt(-1));
+        call(jwt.createToken(s.a,"STUDENT"),get(url),null,403);
+        String feedback = "/api/teacher/portal/feedbacks";
+        ok(token,post(feedback),Map.of("textbookId",s.book,"feedbackType",1,"content","核对教材目录"));
+        assertEquals(1,ok(token,get(feedback),null).path("total").asInt());
+    }
     private long supplement(Scene s) throws Exception {
         var courseCase=Map.of("category","MISSED_SELECTION","title","补订","description","错过订书时间","contextType","COURSE","contextId",s.course);
         long cid=ok(jwt.createToken(s.b,"STUDENT"),post("/api/student/cases"),courseCase).path("id").asLong();
@@ -297,6 +382,7 @@ class Phase2RegressionTest extends Phase2TestSupport {
                 Map.of("studentId", s.a, "action", "REMOVE", "reason", "学生退选课程"));
         assertEquals(0, number("SELECT COUNT(*) FROM stock_reservation WHERE student_textbook_id=? AND status='HELD'", first));
         assertEquals(1, number("SELECT COUNT(*) FROM student_textbook WHERE student_id=? AND order_item_id=? AND book_type=2 AND pay_status=0", s.b, s.item));
+        checkChoices(s,1,1);
         assertEquals(1, number("SELECT used_locked_stock FROM textbook WHERE id=?", s.book));
         long promoted = record(s.b, s.item);
         asStudent(s.b, () -> orders.pay(promoted));

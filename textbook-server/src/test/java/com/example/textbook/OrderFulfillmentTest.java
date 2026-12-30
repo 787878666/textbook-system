@@ -106,10 +106,13 @@ class OrderFulfillmentTest {
     }
 
     private long paid(long itemId, long studentId, int type) {
-        return insert("""
+        long id = insert("""
                 INSERT INTO student_textbook(order_item_id,student_id,book_type,pay_status,pay_amount,pay_time,receive_status)
                 VALUES(?,?,?,1,42.00,NOW(),0)
                 """, itemId, studentId, type);
+        db.update("UPDATE order_item SET chosen_count=chosen_count+1,old_chosen_count=old_chosen_count+? WHERE id=?",
+                type == 2 ? 1 : 0, itemId);
+        return id;
     }
 
     @BeforeEach

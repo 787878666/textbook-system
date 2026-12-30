@@ -287,6 +287,15 @@ public interface Phase2CoreMapper {
             """)
     int deleteUnpaidRecordsByBatch(@Param("batchId") Long batchId);
 
+    // 截止事务已锁整批明细，成批移除未付记录后，按保留的订单核对两个计数。
+    @Update("""
+            UPDATE order_item oi
+            SET chosen_count=(SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id=oi.id),
+                old_chosen_count=(SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id=oi.id AND st.book_type=2)
+            WHERE oi.batch_id=#{batchId}
+            """)
+    int recountChoices(@Param("batchId") Long batchId);
+
     @Update("UPDATE order_item SET status=3 WHERE id=#{itemId}")
     int markItemIssued(@Param("itemId") Long itemId);
 

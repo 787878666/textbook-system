@@ -46,9 +46,9 @@ public interface OrderItemMapper {
                    t.new_stock, t.new_locked_stock, t.used_stock, t.used_locked_stock,
                    (t.new_stock - t.new_locked_stock) AS new_available,
                    (t.used_stock - t.used_locked_stock) AS used_available,
-                   (SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id = oi.id) AS chosen_count,
-                   (SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id = oi.id AND st.book_type = 1) AS new_chosen_count,
-                   (SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id = oi.id AND st.book_type = 2) AS old_chosen_count,
+                   oi.chosen_count,
+                   (oi.chosen_count - oi.old_chosen_count) AS new_chosen_count,
+                   oi.old_chosen_count,
                    (SELECT COUNT(*) FROM student_textbook st WHERE st.order_item_id = oi.id AND st.pay_status = 1) AS paid_count,
                    (SELECT COALESCE(SUM(st.pay_amount), 0) FROM student_textbook st
                      WHERE st.order_item_id = oi.id AND st.pay_status = 1) AS paid_amount,
@@ -159,6 +159,46 @@ public interface OrderItemMapper {
 
     @Delete("DELETE FROM order_item WHERE id = #{id} AND batch_id = #{batchId}")
     int deleteById(@Param("id") Long id, @Param("batchId") Long batchId);
+
+    // 旧批次按总额和新旧书配额原子占用。名单批次按实付结算，计数反映实际记录。
+    @Update("""
+            UPDATE order_item
+            SET chosen_count = chosen_count + 1,
+                old_chosen_count = old_chosen_count + #{oldDelta}
+            WHERE id = #{id} AND (#{rosterBased} OR (
+                chosen_count < quantity AND
+                IF(#{oldDelta}=1, old_chosen_count < use_old_qty,
+                   chosen_count - old_chosen_count < quantity - use_old_qty)))
+            """)
+    int tryChoose(@Param("id") Long id, @Param("oldDelta") int oldDelta,
+                  @Param("rosterBased") boolean rosterBased);
+
+    // 取消选书时释放名额，和 tryChoose 对应
+    @Update("""
+            UPDATE order_item
+            SET chosen_count = chosen_count - 1, old_chosen_count = old_chosen_count - #{oldDelta}
+            WHERE id = #{id} AND chosen_count > 0 AND old_chosen_count >= #{oldDelta}
+              AND chosen_count - 1 >= old_chosen_count - #{oldDelta}
+            """)
+    int releaseChoose(@Param("id") Long id, @Param("oldDelta") int oldDelta);
+
+    // 改选成旧书时只占旧书名额，总人数不变
+    @Update("""
+            UPDATE order_item
+            SET old_chosen_count = old_chosen_count + 1
+            WHERE id = #{id} AND old_chosen_count < chosen_count
+              AND (#{rosterBased} OR old_chosen_count < use_old_qty)
+            """)
+    int tryChangeToOld(@Param("id") Long id, @Param("rosterBased") boolean rosterBased);
+
+    // 改选成新书时释放旧书名额
+    @Update("""
+            UPDATE order_item
+            SET old_chosen_count = old_chosen_count - 1
+            WHERE id = #{id} AND old_chosen_count > 0
+              AND (#{rosterBased} OR chosen_count - old_chosen_count < quantity - use_old_qty)
+            """)
+    int releaseOld(@Param("id") Long id, @Param("rosterBased") boolean rosterBased);
 
     @Select("SELECT COALESCE(SUM(quantity), 0) FROM order_item WHERE batch_id = #{batchId}")
     int sumQuantity(@Param("batchId") Long batchId);
