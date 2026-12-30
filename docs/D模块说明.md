@@ -1,10 +1,14 @@
-# D 模块 · 教材与库存、旧书回收、库存流水
+# D 模块 · 教材与库存、旧书回收、库存流水、校园二手书市
 
 ## 数据库升级
 
-使用 JDK 21、MySQL 8 和仓库原有前端依赖。新库先执行 [14 建表](../sql/14_textbook_selection.sql)，需要演示数据时可依次导入 15 和 C 的 16_order_demo_data.sql。已有基础表的库直接执行 [17 回收升级](../sql/17_inventory_recycle.sql)，不要重复建库。
+使用 JDK 21、MySQL 8 和仓库原有前端依赖。新库先执行 [14 建表](../sql/14_textbook_selection.sql)，需要演示数据时可依次导入 15、16 唯一索引补丁和 C 的 16_order_demo_data.sql。已有基础表的库直接执行 [17 回收升级](../sql/17_inventory_recycle.sql)，不要重复建库。旧库若还缺教师工作台的教学字段，需执行 [19 教学字段升级](../sql/19_selection_teaching_fields.sql)。16 号演示脚本仅在新建演示申报时写入样例要求。
 
-17 号脚本增加回收主表、回收明细表，给旧书验收记录增加可空的明细关联和唯一索引。升级后共 13 张表。脚本可重复执行，保留旧记录。开发机上的申请和付款数据不会随 Git 提交同步。
+17 号脚本增加回收主表、回收明细表，给旧书验收记录增加可空的明细关联和唯一索引。当前版本还需依次核对 19、[21 号采购与名单](../sql/21_phase2_flow.sql) 和 [22 号校园书市](../sql/22_campus_market.sql)。已有库先备份，只补缺失项。开发机上的申请和付款数据不会随 Git 提交同步。
+
+## 个人书架和校园二手书市
+
+学生从「我的教材」或「校园二手书市」进入。本人已领取的书和已登记的自购书从书架选册申请回收，待验收时可撤销。原数量表单保留给未登记的其他教材。书架上的书也可以转卖给同学。两种处理路径互斥，交易步骤和异常处理见[第三阶段回归记录](第三阶段回归记录.md)。
 
 ## 演示流程
 
@@ -13,16 +17,24 @@
 3. 教务在「旧书回收管理」为同一学生重复登记同种教材，系统应显示已有待验收单号。学生自助和教务代办共用这一限制。
 4. 现场实交数量必须与申请相符。第一种书填 1 本合格、1 本成色不达标，第二种书填 1 本合格。每行四种结果共用申请数量，分满后须先减再加。确认后两种旧书各增加 1 本，待付款 45.50 元。全部不合格时不入库、不付款。
 5. 教务确认模拟付款后，学生可查付款时间、方式、经办人和累计收益。付款只登记一次，不发生实际转账。
-6. 在「库存流水管理」按教材、类型、日期筛选，点击回收单号查看明细。在选中的业务库中运行 [18 只读对账](../sql/18_inventory_check.sql)，最后三组查询用于排查数量、回收入库及采购差异。
+6. 在「库存流水管理」按教材、类型、日期筛选，点击回收单号查看明细。在选中的只读核对环境运行 [18 只读对账](../sql/18_inventory_check.sql)：除回收数量、回收入库和采购流水的原有核对项外，还核对每条明细的发放流水是否与已领记录逐书种一致，以及教材表锁定合计是否等于未完成明细尚未消耗的本明细发布预占。演示账号、课程与版本样例另见 [20 演示自检](../sql/20_phase1_demo_selfcheck.sql)。
 
 ## 模块对接和数据一致性
 
 - A 的登录拦截器校验角色。学生数据按登录用户隔离，教务代办通过用户管理接口选择学生。菜单和路由定义见 [inventory.js](../textbook-web/src/router/inventory.js)。
 - B 的教师申报负责课程用书审批。旧书验收合格后直接入库，不再产生一条教师申报。
-- C 的征订明细「确认到货」调用 D 的 [InventoryService](../textbook-server/src/main/java/com/example/textbook/service/InventoryService.java)。只处理征订中或已截止批次的已确认明细。按生成列 purchase_qty 整单入库，数量为零时只推进状态。已确认到货的明细不能再次入库。预占、释放和发放仍由 C 完成。
+- C 的征订明细「确认到货」调用 D 的 [InventoryService](../textbook-server/src/main/java/com/example/textbook/service/InventoryService.java)。只处理征订中或已截止、仍待入库的明细；先锁批次和明细，整笔按生成列 purchase_qty 入库并写一条类型 1 流水，数量为零时只推进状态、不写入库流水。提前发出现货不会再把明细直接关成已发放，因此到货仍可登记且不能重复入账。发放按每条明细自己的剩余发布预占或已到货采购副本控制，预占、解锁、扣库由 C 在带行锁的事务内完成，D 不重复写发放流水。
 - [RecycleService](../textbook-server/src/main/java/com/example/textbook/service/RecycleService.java) 以学生和教材限制重复申请，验收或撤销时释放待验收唯一索引占用。验收时锁定申请，逐项核对数量，按验收结果拆分记录。合格部分按新书半价计入应付金额，写类型 8 流水。失败时整单回滚。
 - 流水 1、4 计新书入库，2、3、5 计新书出库，8 计旧书入库，9、12 计旧书出库。6、7、10、11 只改变可用量，不计入实物出入统计。当前库存直接读取教材表，包含初始库存。
 
 ## 运行测试
 
-在独立的本机 MySQL 测试库 textbook_d_test 中执行 14、17 号脚本的副本，先将副本中所有 textbook_db 替换为 textbook_d_test。设置 DB_USERNAME、DB_PASSWORD 和 INVENTORY_TEST_PORT（测试库实例的端口）。在 textbook-server 中运行 `mvn test`，检查 [InventoryIntegrationTest](../textbook-server/src/test/java/com/example/textbook/InventoryIntegrationTest.java) 的 Skipped 为 0。未设置测试端口时会跳过这些用例。前端在 textbook-web 中运行 `npm run build`。
+在**独立临时 MySQL 8 实例/数据目录**中创建 `textbook_d_test`。按顺序导入当前 `sql/14`、`15`、`16_selection_unique_guard`、`16_order_demo_data`、`17`、`19`、`21`、`22` 的副本，并在副本里把 `textbook_db` 全部替换成 `textbook_d_test`。不要对日常库执行。设置仅指向该临时实例的 `DB_USERNAME`、`DB_PASSWORD`、`INVENTORY_TEST_PORT`，JDK 21 下在 textbook-server 运行下列命令。
+
+```powershell
+mvn.cmd -o '-Dstyle.color=never' test
+```
+
+未设置 `INVENTORY_TEST_PORT` 时集成类会跳过，不能把跳过记为通过。前端在 textbook-web 运行 `npm.cmd test` 和 `npm.cmd run build`。各阶段历史结果分别见[第一阶段](第一阶段回归记录.md)、[第二阶段](第二阶段回归记录.md)和[第三阶段](第三阶段回归记录.md)。
+
+回收编辑现在保留原有教材行的报价和版次快照，仅新增行按当前价，PUT 返回保存后的回收单供前端比较差额。只读核对运行 18 和 20。已有库应保留教师实际设置。

@@ -19,7 +19,7 @@ public interface OrderBatchMapper {
 
     String VO_COLUMNS = """
             SELECT b.id, b.batch_no, b.batch_name, b.semester, b.deadline, b.status,
-                   b.creator_id, b.remark, b.create_time, b.update_time,
+                   b.creator_id, b.remark, b.flow_mode, b.create_time, b.update_time,
                    u.real_name AS creator_name,
                    CASE b.status
                        WHEN 0 THEN '草稿'
@@ -33,6 +33,7 @@ public interface OrderBatchMapper {
                    (SELECT COALESCE(SUM(oi.use_old_qty), 0) FROM order_item oi WHERE oi.batch_id = b.id) AS total_use_old_qty,
                    (SELECT COALESCE(SUM(oi.use_stock_qty), 0) FROM order_item oi WHERE oi.batch_id = b.id) AS total_use_stock_qty,
                    (SELECT COALESCE(SUM(oi.purchase_qty), 0) FROM order_item oi WHERE oi.batch_id = b.id) AS total_purchase_qty,
+                   (SELECT SUM(ds.purchase_new_qty) FROM demand_settlement ds WHERE ds.batch_id=b.id) AS settled_purchase_qty,
                    (SELECT COALESCE(SUM(oi.amount), 0) FROM order_item oi WHERE oi.batch_id = b.id) AS total_amount,
                    (SELECT COUNT(*) FROM student_textbook st
                       JOIN order_item oi ON oi.id = st.order_item_id
@@ -84,8 +85,8 @@ public interface OrderBatchMapper {
     long countByBatchNoPrefix(@Param("prefix") String prefix);
 
     @Insert("""
-            INSERT INTO order_batch (batch_no, batch_name, semester, deadline, status, creator_id, remark)
-            VALUES (#{batchNo}, #{batchName}, #{semester}, #{deadline}, 0, #{creatorId}, #{remark})
+            INSERT INTO order_batch (batch_no, batch_name, semester, deadline, status, creator_id, remark, flow_mode)
+            VALUES (#{batchNo}, #{batchName}, #{semester}, #{deadline}, 0, #{creatorId}, #{remark}, #{flowMode})
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(OrderBatch batch);

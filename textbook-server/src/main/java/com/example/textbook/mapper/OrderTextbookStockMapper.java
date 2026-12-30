@@ -26,14 +26,26 @@ public interface OrderTextbookStockMapper {
     @Select(STOCK_COLUMNS + " WHERE id = #{id}")
     TextbookStockVO selectById(@Param("id") Long id);
 
+    // 采购入库不重复记发布预占。未结案时，原明细先消耗发布预占，剩余采购额仍留给原批次。
     @Select("""
             <script>
-            """ + STOCK_COLUMNS + """
-            WHERE id IN
+            SELECT t.id, t.new_stock - t.new_locked_stock - COALESCE((
+                SELECT SUM(GREATEST(0, LEAST(i.purchase_qty,
+                    i.use_stock_qty + i.purchase_qty - CAST((
+                        SELECT COUNT(*) FROM student_textbook st
+                        WHERE st.order_item_id = i.id AND st.book_type = 1 AND st.receive_status = 1
+                    ) AS SIGNED))))
+                FROM order_item i
+                JOIN order_batch b ON b.id = i.batch_id
+                JOIN textbook_selection s ON s.id = i.selection_id
+                WHERE s.textbook_id = t.id AND b.flow_mode = 0 AND b.status IN (1,2)
+                  AND i.status IN (2,3) AND i.purchase_qty > 0
+            ), 0) AS new_available, t.used_stock - t.used_locked_stock AS used_available
+            FROM textbook t WHERE t.id IN
             <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
             </script>
             """)
-    List<TextbookStockVO> selectByIds(@Param("ids") List<Long> ids);
+    List<TextbookStockVO> selectAllocatable(@Param("ids") List<Long> ids);
 
     /** 新书预占：可用量不足时返回 0 */
     @Update("""

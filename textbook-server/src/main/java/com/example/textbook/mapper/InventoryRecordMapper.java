@@ -6,18 +6,11 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface InventoryRecordMapper {
-    record Arrival(Long textbookId, int purchaseQty, int itemStatus, int batchStatus, String batchNo) {}
-
-    @Select("""
-        SELECT s.textbook_id, i.purchase_qty, i.status AS item_status, b.status AS batch_status, b.batch_no
-        FROM order_item i JOIN order_batch b ON b.id=i.batch_id
-        JOIN textbook_selection s ON s.id=i.selection_id
-        WHERE i.id=#{itemId} AND b.id=#{batchId} FOR UPDATE
-        """)
-    Arrival lockArrival(Long batchId, Long itemId);
-
     @Update("UPDATE order_item SET status=2 WHERE id=#{itemId} AND status=1")
     int markArrived(Long itemId);
+
+    @Select("SELECT s.textbook_id FROM order_item i JOIN textbook_selection s ON s.id=i.selection_id WHERE i.id=#{itemId}")
+    Long itemTextbookId(Long itemId);
 
     @Insert("""
         INSERT INTO inventory_record(textbook_id,change_type,quantity,before_stock,after_stock,

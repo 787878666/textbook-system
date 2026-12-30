@@ -10,6 +10,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,6 +21,7 @@ public interface OrderItemMapper {
     String VO_COLUMNS = """
             SELECT oi.id, oi.batch_id, oi.selection_id, oi.quantity, oi.use_old_qty, oi.use_stock_qty,
                    oi.purchase_qty, oi.unit_price, oi.amount, oi.status, oi.create_time, oi.update_time,
+                   (SELECT ds.purchase_new_qty FROM demand_settlement ds WHERE ds.order_item_id=oi.id) AS settled_purchase_qty,
                    CASE oi.status
                        WHEN 0 THEN '待确认'
                        WHEN 1 THEN '已确认'
@@ -27,7 +29,7 @@ public interface OrderItemMapper {
                        WHEN 3 THEN '已发放'
                        ELSE '未知状态'
                    END AS status_name,
-                   b.batch_no, b.batch_name, b.semester, b.deadline, b.status AS batch_status,
+                   b.batch_no, b.batch_name, b.semester, b.deadline, b.status AS batch_status, b.flow_mode,
                    CASE b.status
                        WHEN 0 THEN '草稿'
                        WHEN 1 THEN '征订中'
@@ -66,6 +68,10 @@ public interface OrderItemMapper {
     @Select("SELECT * FROM order_item WHERE id = #{id}")
     OrderItem selectById(@Param("id") Long id);
 
+    /** 行锁：学生端所有写操作都先锁本条明细，再读取名额、期限与选书记录。 */
+    @Select("SELECT * FROM order_item WHERE id = #{id} FOR UPDATE")
+    OrderItem selectByIdForUpdate(@Param("id") Long id);
+
     @Select("<script>" + VO_COLUMNS + VO_FROM + " WHERE oi.id = #{id}</script>")
     OrderItemVO selectVoById(@Param("id") Long id);
 
@@ -73,11 +79,37 @@ public interface OrderItemMapper {
     List<OrderItemVO> selectVoByBatchId(@Param("batchId") Long batchId);
 
     /**
-     * 学生端：本人所在班级、且批次处于征订中的征订明细。
+     * 学生端：本人所在班级、批次征订中且尚未过截止时间的征订明细。
+     * 使用数据库当前时间以兼容仍直接调用该方法的旧查询。
      */
     @Select("<script>" + VO_COLUMNS + VO_FROM
-            + " WHERE s.class_id = #{classId} AND b.status = 1 ORDER BY b.deadline ASC, oi.id ASC</script>")
+            + " WHERE s.class_id = #{classId} AND b.status = 1 AND b.deadline > NOW()"
+            + " ORDER BY b.deadline ASC, oi.id ASC</script>")
     List<OrderItemVO> selectOpenItemsByClassId(@Param("classId") Long classId);
+
+    /**
+     * 学生端：按应用服务器传入的同一时刻筛选有效明细（open 且 deadline 严格晚于 now）。
+     */
+    @Select("<script>" + VO_COLUMNS + VO_FROM
+            + " WHERE s.class_id = #{classId} AND b.status = 1"
+            + " AND b.deadline IS NOT NULL AND b.deadline > #{now}"
+            + " ORDER BY b.deadline ASC, oi.id ASC</script>")
+    List<OrderItemVO> selectActiveItemsByClassId(@Param("classId") Long classId,
+                                                 @Param("now") LocalDateTime now);
+
+    /**
+     * 本班是否存在只读历史：曾经可选但已过期，或已截止、已完成批次中的明细。
+     */
+    @Select("""
+            SELECT COUNT(*)
+            FROM order_item oi
+            JOIN order_batch b ON b.id = oi.batch_id
+            JOIN textbook_selection s ON s.id = oi.selection_id
+            WHERE s.class_id = #{classId}
+              AND (b.status IN (2, 3) OR (b.status = 1 AND b.deadline <= #{now}))
+            """)
+    long countHistoricalItemsByClassId(@Param("classId") Long classId,
+                                       @Param("now") LocalDateTime now);
 
     @Select("SELECT * FROM order_item WHERE batch_id = #{batchId} AND selection_id = #{selectionId}")
     OrderItem selectByBatchAndSelection(@Param("batchId") Long batchId,

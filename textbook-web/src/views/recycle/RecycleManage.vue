@@ -21,11 +21,15 @@
       </el-form>
       <div class="toolbar">
         <el-button type="primary" @click="form.open()">{{ admin ? '代登记回收' : '申请旧书回收' }}</el-button>
-        <span class="muted">{{ admin ? '合格教材在验收时入库，付款仅作模拟登记。' : '交书前请核对申请数量，待验收时可修改或撤销。' }}</span>
+        <el-button v-if="!admin" plain @click="$router.push('/student/market?tab=shelf')">从书架选书</el-button>
+        <span class="muted">{{ admin ? '已领或已登记的教材请由学生从书架申请。合格即入库。' : '已领或已登记的教材请从书架选册。书架申请可撤销，其他申请还可修改数量。' }}</span>
       </div>
       <el-table :data="list" v-loading="loading" border stripe empty-text="暂无回收申请">
         <el-table-column label="回收单号 / 申请时间" min-width="216">
-          <template #default="{row}">{{ row.orderNo }}<div class="muted">{{ time(row.createTime) }}</div></template>
+          <template #default="{row}">
+            {{ row.orderNo }}
+            <div class="muted">{{ time(row.createTime) }} <span v-if="row.copyId"> · 书架 #{{ row.copyId }}</span></div>
+          </template>
         </el-table-column>
         <el-table-column v-if="admin" label="学生 / 学号" min-width="110">
           <template #default="{row}">{{ row.studentName }}<div class="muted">{{ row.username }}</div></template>
@@ -46,7 +50,7 @@
             <el-button type="primary" link @click="show(row)">详情</el-button>
             <template v-if="row.status === 0">
               <template v-if="!admin || row.creatorId !== row.studentId">
-                <el-button type="primary" link @click="show(row,'edit')">修改</el-button>
+                <el-button v-if="!row.copyId" type="primary" link @click="show(row,'edit')">修改</el-button>
                 <el-button type="danger" link @click="withdraw(row)">撤销</el-button>
               </template>
               <el-button v-if="admin" type="primary" link @click="show(row,'check')">验收</el-button>

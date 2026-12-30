@@ -91,7 +91,8 @@ WHERE t.isbn = '9787565440454'
   AND NOT EXISTS (SELECT 1 FROM inventory_record r WHERE r.textbook_id = t.id AND r.change_type = 8);
 
 -- 3. 已通过审核的选用申请 ------------------------------------
--- 预计用书人数按上面实际建的学生数填写，方便演示"需求 = 班级人数"。
+-- 预计人数按演示名单填写，与计划人数分别统计。仅新建申报写入教学样例，旧库先执行 19 号升级。
+-- 是否接受旧版只涉及版次，同版次的二手书仍可选。
 SET @course1 = (SELECT id FROM course WHERE course_code = 'CS101' AND semester = '2026-2027-1');
 SET @course2 = (SELECT id FROM course WHERE course_code = 'CS201' AND semester = '2026-2027-1');
 SET @course3 = (SELECT id FROM course WHERE course_code = 'AC101' AND semester = '2026-2027-1');
@@ -101,16 +102,16 @@ SET @book3 = (SELECT id FROM textbook WHERE isbn = '9787565440454');
 SET @teacher1 = (SELECT id FROM sys_user WHERE username = 'T2026001');
 SET @teacher2 = (SELECT id FROM sys_user WHERE username = 'T2026002');
 
-INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status)
-SELECT @course1, @book1, @teacher1, @class1, '2026-2027-1', 6, 'Java 程序设计课程指定教材', 1
+INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status, book_role, accept_old_edition, latest_use_date)
+SELECT @course1, @book1, @teacher1, @class1, '2026-2027-1', 6, 'Java 程序设计课程指定教材', 1, 1, 0, '2027-01-15'
 WHERE NOT EXISTS (SELECT 1 FROM textbook_selection WHERE course_id = @course1 AND class_id = @class1 AND semester = '2026-2027-1');
 
-INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status)
-SELECT @course2, @book2, @teacher1, @class2, '2026-2027-1', 4, '数据库原理课程指定教材', 1
+INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status, book_role, accept_old_edition, latest_use_date)
+SELECT @course2, @book2, @teacher1, @class2, '2026-2027-1', 4, '数据库原理课程指定教材', 1, 2, 1, '2027-01-10'
 WHERE NOT EXISTS (SELECT 1 FROM textbook_selection WHERE course_id = @course2 AND class_id = @class2 AND semester = '2026-2027-1');
 
-INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status)
-SELECT @course3, @book3, @teacher2, @class3, '2026-2027-1', 4, '基础会计学课程指定教材', 1
+INSERT INTO textbook_selection (course_id, textbook_id, teacher_id, class_id, semester, student_count, reason, status, book_role, accept_old_edition, latest_use_date)
+SELECT @course3, @book3, @teacher2, @class3, '2026-2027-1', 4, '基础会计学课程指定教材', 1, 1, 1, '2027-01-12'
 WHERE NOT EXISTS (SELECT 1 FROM textbook_selection WHERE course_id = @course3 AND class_id = @class3 AND semester = '2026-2027-1');
 
 -- 配套的审核记录（教务通过）

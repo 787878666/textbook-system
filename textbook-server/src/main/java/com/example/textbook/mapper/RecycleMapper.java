@@ -8,7 +8,7 @@ import java.util.List;
 public interface RecycleMapper {
     String COLUMNS = """
             SELECT o.*, s.username, s.real_name AS student_name, h.real_name AS handler_name,
-                   p.real_name AS payer_name,
+                   p.real_name AS payer_name, mc.id AS copy_id,
                    (SELECT GROUP_CONCAT(i.title ORDER BY i.id SEPARATOR '、')
                       FROM recycle_order_item i WHERE i.order_id=o.id) AS titles,
                    (SELECT SUM(i.quantity) FROM recycle_order_item i WHERE i.order_id=o.id) AS quantity
@@ -18,6 +18,7 @@ public interface RecycleMapper {
             JOIN sys_user s ON s.id=o.student_id
             LEFT JOIN sys_user h ON h.id=o.handler_id
             LEFT JOIN sys_user p ON p.id=o.payer_id
+            LEFT JOIN market_copy mc ON mc.recycle_order_id=o.id
             """;
     String FILTER = """
             WHERE 1=1
@@ -65,8 +66,27 @@ public interface RecycleMapper {
         """)
     List<RecycleItem> items(Long orderId);
 
+    @Select("SELECT * FROM recycle_order_item WHERE order_id=#{orderId} ORDER BY id FOR UPDATE")
+    List<RecycleItem> lockItems(Long orderId);
+
     @Select("SELECT id,role,status FROM sys_user WHERE id=#{studentId} FOR UPDATE")
     SysUser lockStudent(Long studentId);
+
+    @Select("SELECT id FROM market_copy WHERE recycle_order_id=#{orderId}")
+    Long linkedCopy(Long orderId);
+
+    // 老入口只有书目和数量，无法指定实物。已领但还没打开过书架的书也需要先选册。
+    @Select("""
+        SELECT EXISTS(SELECT 1 FROM market_copy WHERE owner_id=#{studentId} AND textbook_id=#{bookId})
+            OR EXISTS(SELECT 1 FROM student_textbook st
+                JOIN order_item oi ON oi.id=st.order_item_id
+                JOIN textbook_selection ts ON ts.id=oi.selection_id
+                WHERE st.student_id=#{studentId} AND ts.textbook_id=#{bookId}
+                  AND st.receive_status=1 AND st.pay_status=1 AND st.after_sale_status=0)
+            OR EXISTS(SELECT 1 FROM supplement_order WHERE student_id=#{studentId}
+                AND textbook_id=#{bookId} AND status='COMPLETED' AND pay_status=1)
+        """)
+    boolean hasPersonalCopy(Long studentId, Long bookId);
 
     @Select("""
         SELECT o.order_no FROM recycle_order_item i JOIN recycle_order o ON o.id=i.order_id

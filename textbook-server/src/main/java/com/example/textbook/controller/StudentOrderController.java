@@ -4,6 +4,7 @@ import com.example.textbook.common.Result;
 import com.example.textbook.dto.StudentOrderDTO;
 import com.example.textbook.service.StudentTextbookService;
 import com.example.textbook.vo.OrderItemVO;
+import com.example.textbook.vo.StudentPendingVO;
 import com.example.textbook.vo.StudentTextbookVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,12 @@ public class StudentOrderController {
         return Result.ok(studentTextbookService.pendingItems());
     }
 
+    /** 当前可选明细及页面状态（可读只读历史、无书、全部已选） */
+    @GetMapping("/pending-summary")
+    public Result<StudentPendingVO> pendingSummary() {
+        return Result.ok(studentTextbookService.pendingSummary());
+    }
+
     /** 选书：新书或旧书 */
     @PostMapping
     public Result<Map<String, Object>> choose(@Valid @RequestBody StudentOrderDTO dto) {
@@ -64,8 +71,9 @@ public class StudentOrderController {
 
     /** 缴费 */
     @PostMapping("/{id}/pay")
-    public Result<Void> pay(@PathVariable Long id) {
-        studentTextbookService.pay(id);
+    public Result<Void> pay(@PathVariable Long id,
+                            @Valid @RequestBody(required = false) StudentOrderDTO.PaymentQuote quote) {
+        studentTextbookService.pay(id, quote);
         return Result.ok();
     }
 }

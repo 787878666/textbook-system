@@ -29,4 +29,6 @@ public class SelectionCandidateVO {
     private Integer studentCount;
     /** 选用申请状态：1已通过 */
     private Integer status;
+    /** 是否为后续批次的有效版本。 */
+    private Integer activeVersion;
 }

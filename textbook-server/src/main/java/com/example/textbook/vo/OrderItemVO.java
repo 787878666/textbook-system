@@ -17,6 +17,7 @@ public class OrderItemVO {
     private Integer useOldQty;
     private Integer useStockQty;
     private Integer purchaseQty;
+    private Integer settledPurchaseQty;
     private BigDecimal unitPrice;
     private BigDecimal amount;
     private Integer status;
@@ -31,6 +32,8 @@ public class OrderItemVO {
     private LocalDateTime deadline;
     private Integer batchStatus;
     private String batchStatusName;
+    /** 0旧整笔流程；1第二阶段新流程。 */
+    private Integer flowMode;
 
     /** 来源选用申请 */
     private Long courseId;
@@ -70,4 +73,11 @@ public class OrderItemVO {
     private Integer receivedCount;
     /** 还能再选旧书的人数 = use_old_qty - 已选旧书人数 */
     private Integer oldRemain;
+
+    /** 服务端按 HALF_UP 保留两位的新书价、旧书价（旧书为新书价的 50%） */
+    private BigDecimal newPrice;
+    private BigDecimal oldPrice;
+
+    /** 还能再选新书的人数 = use_stock_qty + purchase_qty - 已选新书人数 */
+    private Integer newRemain;
 }

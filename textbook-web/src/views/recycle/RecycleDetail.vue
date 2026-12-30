@@ -7,13 +7,15 @@
         <el-descriptions-item label="状态"><el-tag :type="tagTypes[order.status]">{{ statuses[order.status] }}</el-tag></el-descriptions-item>
         <el-descriptions-item label="交书学生">{{ order.studentName }}（{{ order.username }}）</el-descriptions-item>
         <el-descriptions-item label="申请时间">{{ time(order.createTime) }}</el-descriptions-item>
+        <el-descriptions-item v-if="order.copyId" label="书架册号">#{{ order.copyId }}</el-descriptions-item>
         <el-descriptions-item v-if="order.handlerName" label="验收人">{{ order.handlerName }}</el-descriptions-item>
         <el-descriptions-item v-if="order.checkTime" label="验收时间">{{ time(order.checkTime) }}</el-descriptions-item>
         <el-descriptions-item v-if="order.payTime" label="付款记录">{{ methods[order.payMethod] }}（模拟） · {{ order.payerName }}</el-descriptions-item>
         <el-descriptions-item v-if="order.payTime" label="付款时间">{{ time(order.payTime) }}</el-descriptions-item>
       </el-descriptions>
       <div v-if="checking" class="check-line">
-        <span>每行分满后，先减少已填数量再改分其他项。实物不齐时，请先修改申请。</span>
+        <span v-if="order.copyId">请核对册号和实物。若不合格，请退回实物后再提交验收。</span>
+        <span v-else>每行分满后，先减少已填数量再改分其他项。实物不齐时，请先修改申请。</span>
         <el-button type="primary" plain size="small" @click="allAccepted">全部合格</el-button>
       </div>
       <el-table :data="order.items" border max-height="360">

@@ -28,8 +28,9 @@ public interface StudentTextbookMapper {
                    st.pay_amount, st.pay_time,
                    st.receive_status,
                    CASE st.receive_status WHEN 1 THEN '已领取' ELSE '未领取' END AS receive_status_name,
-                   st.receive_time, st.create_time,
-                   oi.batch_id, b.batch_no, b.batch_name, b.semester, b.deadline, b.status AS batch_status,
+                   st.receive_time, st.after_sale_status, st.refund_amount, st.refund_time, st.refund_remark,
+                   st.create_time,
+                   oi.batch_id, b.flow_mode, b.batch_no, b.batch_name, b.semester, b.deadline, b.status AS batch_status,
                    CASE b.status
                        WHEN 0 THEN '草稿'
                        WHEN 1 THEN '征订中'
@@ -38,7 +39,7 @@ public interface StudentTextbookMapper {
                        ELSE '未知状态'
                    END AS batch_status_name,
                    t.id AS textbook_id, t.isbn, t.title AS textbook_title, t.publisher, t.edition,
-                   oi.unit_price, c.course_name, c.course_code,
+                   oi.unit_price, c.id AS course_id, c.course_name, c.course_code,
                    s.class_id, cl.class_name, cl.class_no,
                    CASE WHEN st.book_type = 2 THEN ROUND(oi.unit_price * 0.5, 2) ELSE oi.unit_price END AS amount_due
             """;
@@ -56,6 +57,13 @@ public interface StudentTextbookMapper {
 
     @Select("SELECT * FROM student_textbook WHERE id = #{id}")
     StudentTextbook selectById(@Param("id") Long id);
+
+    /** 行锁：须先持有对应 order_item 行锁，再锁选书记录，保证取消/改选/缴费串行。 */
+    @Select("SELECT * FROM student_textbook WHERE id = #{id} FOR UPDATE")
+    StudentTextbook selectByIdForUpdate(@Param("id") Long id);
+
+    @Select("SELECT order_item_id FROM student_textbook WHERE student_id = #{studentId}")
+    List<Long> selectOrderItemIdsByStudent(@Param("studentId") Long studentId);
 
     @Select("<script>" + VO_COLUMNS + VO_FROM + " WHERE st.id = #{id}</script>")
     StudentTextbookVO selectVoById(@Param("id") Long id);

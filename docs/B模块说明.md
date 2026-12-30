@@ -223,3 +223,5 @@ SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) AS pending
 - 教师课程概览按教师隔离，新增、撤回、通过后卡片状态能同步更新；卡片快捷申报和进度步骤条已通过浏览器检查。
 - 教材性质、旧版要求、最晚用书日已从数据库贯通到课程卡片、申报详情和重新申报回填；升级脚本可重复执行。
 - 当前后端 Maven 打包与前端 `npm run build` 均通过。
+- 已有旧库先用 `sql/19_selection_teaching_fields.sql` 补齐结构。新演示库仅在插入演示申报时设置教学要求。`sql/20_phase1_demo_selfcheck.sql` 只读核对演示名单、教师课程、班级人数、教材版次和申报样例。已有库中教师自定义值与样例不同需要核实，不能据此覆盖。
+- 口径说明：班级表 `student_count` 是计划人数，`sys_user` 已启用学生是实际在册账号，`textbook_selection.student_count` 是教师申报预计用书人数，三者不能混用。`accept_old_edition=0` 只表示不接受旧版次，不等于禁止同版次二手教材；C 模块的旧书供给不因该字段被禁用。

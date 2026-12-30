@@ -67,6 +67,15 @@ public class RecycleService {
 
     @Transactional(rollbackFor = Exception.class)
     public Long create(Apply form) {
+        return create(form, false);
+    }
+
+    // 书架服务已锁定用户和实物，在同一事务内回填单号。普通请求不能传入此标记。
+    Long createForCopy(Long textbookId) {
+        return create(new Apply(null, List.of(new Line(textbookId, BigDecimal.ONE))), true);
+    }
+
+    private Long create(Apply form, boolean fromShelf) {
         Long studentId = owner();
         if (studentId == null) studentId = form.studentId();
         if (studentId == null) throw new BizException("请选择交书学生");
@@ -75,29 +84,108 @@ public class RecycleService {
         order.setCreatorId(UserContext.getUserId());
         order.setOrderNo("HS" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
                 + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT));
-        saveLines(order, form.items());
+        saveLines(order, form.items(), fromShelf);
         return order.getId();
     }
 
     @Transactional(rollbackFor = Exception.class)
-    public void edit(Long id, Apply form) {
+    public RecycleOrder edit(Long id, Apply form) {
         RecycleOrder order = editable(id);
-        // 只替换待验收明细。若新表单校验失败，事务会恢复原明细。
-        orders.deletePendingItems(id);
-        saveLines(order, form.items());
+        // 先锁订单再锁学生；明细用当前读，避免重算时读到过期的原报价。
+        SysUser student = lockStudent(order.getStudentId());
+        if (orders.linkedCopy(id) != null) {
+            throw new BizException("书架申请已绑定单册，请撤销后重新选择");
+        }
+        Map<Long, RecycleItem> existing = new LinkedHashMap<>();
+        for (RecycleItem item : orders.lockItems(id)) {
+            existing.put(item.getTextbookId(), item);
+        }
+
+        Map<Long, Integer> requested = new LinkedHashMap<>();
+        for (Line line : form.items()) {
+            int quantity = line.quantity().intValueExact();
+            if (requested.put(line.textbookId(), quantity) != null) {
+                throw new BizException("同一种教材请合并数量后提交");
+            }
+        }
+
+        // 新增教材按编号顺序锁定并读取当前价格和版次；已有明细完全不查当前书目。
+        List<Long> newIds = new ArrayList<>();
+        for (Long textbookId : requested.keySet()) {
+            if (!existing.containsKey(textbookId)) newIds.add(textbookId);
+        }
+        newIds.sort(Long::compareTo);
+        Map<Long, Textbook> currentBooks = new HashMap<>();
+        for (Long textbookId : newIds) {
+            requireUntracked(student.getId(), textbookId);
+            Textbook book = books.lock(textbookId);
+            if (book == null) throw new BizException("教材不存在，请重新选择");
+            // newIds 已排除本单所有原明细，命中只能是另一个待验收单。
+            String pending = orders.pendingNo(student.getId(), book.getId());
+            if (pending != null) {
+                throw new BizException("《" + book.getTitle() + "》已有待验收申请 " + pending + "，请修改原申请");
+            }
+            currentBooks.put(textbookId, book);
+        }
+
+        List<RecycleItem> replacements = new ArrayList<>();
+        BigDecimal estimate = BigDecimal.ZERO;
+        for (Map.Entry<Long, Integer> entry : requested.entrySet()) {
+            RecycleItem original = existing.get(entry.getKey());
+            RecycleItem item = original == null
+                    ? RecycleItem.from(currentBooks.get(entry.getKey()), entry.getValue())
+                    : preservedLine(original, entry.getValue());
+            estimate = estimate.add(item.getRecyclePrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            replacements.add(item);
+        }
+
+        // 全部校验通过后才落库。每次修改都重建明细以作废旧验收单，已有教材沿用原快照，不读取当前书目。
+        if (orders.deletePendingItems(id) != existing.size()) {
+            throw new BizException("修改申请明细失败，请刷新重试");
+        }
+        for (RecycleItem item : replacements) {
+            if (orders.insertItem(order, item) != 1) throw new BizException("保存申请教材失败，请重试");
+        }
+        if (orders.updateEstimate(id, estimate) != 1) {
+            throw new BizException("回收单状态已变化，请刷新重试");
+        }
+        return detail(id);
     }
 
-    private void saveLines(RecycleOrder order, List<Line> lines) {
+    private RecycleItem preservedLine(RecycleItem original, int quantity) {
+        RecycleItem item = new RecycleItem();
+        item.setTextbookId(original.getTextbookId());
+        item.setIsbn(original.getIsbn());
+        item.setTitle(original.getTitle());
+        item.setEdition(original.getEdition());
+        item.setRecyclePrice(original.getRecyclePrice());
+        item.setQuantity(quantity);
+        return item;
+    }
+
+    SysUser lockStudent(Long studentId) {
         // 学生自助和教务代办锁定同一学生，数据库唯一索引再兜底。
-        SysUser student = orders.lockStudent(order.getStudentId());
+        SysUser student = orders.lockStudent(studentId);
         if (student == null || !"STUDENT".equals(student.getRole()) || student.getStatus() != 1) {
             throw new BizException("请选择有效的学生账号");
         }
+        return student;
+    }
+
+    private void requireUntracked(Long studentId, Long textbookId) {
+        if (orders.hasPersonalCopy(studentId, textbookId)) {
+            throw new BizException("此教材已在个人书架登记，请由学生从书架选择具体册次申请回收");
+        }
+    }
+
+    private void saveLines(RecycleOrder order, List<Line> lines, boolean fromShelf) {
+        SysUser student = lockStudent(order.getStudentId());
         Set<Long> seen = new HashSet<>();
         List<RecycleItem> items = new ArrayList<>();
         BigDecimal estimate = BigDecimal.ZERO;
         for (Line line : lines) {
             if (!seen.add(line.textbookId())) throw new BizException("同一种教材请合并数量后提交");
+            if (!fromShelf) requireUntracked(student.getId(), line.textbookId());
             Textbook book = books.find(line.textbookId());
             if (book == null) throw new BizException("教材不存在，请重新选择");
             String existing = orders.pendingNo(student.getId(), book.getId());

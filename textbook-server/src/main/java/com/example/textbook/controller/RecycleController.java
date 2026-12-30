@@ -34,9 +34,8 @@ public class RecycleController {
     public Result<Long> create(@Valid @RequestBody Apply form) { return Result.ok(service.create(form)); }
 
     @PutMapping("/{id}")
-    public Result<Void> edit(@PathVariable Long id, @Valid @RequestBody Apply form) {
-        service.edit(id, form);
-        return Result.ok();
+    public Result<RecycleOrder> edit(@PathVariable Long id, @Valid @RequestBody Apply form) {
+        return Result.ok(service.edit(id, form));
     }
 
     @PutMapping("/{id}/withdraw")

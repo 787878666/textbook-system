@@ -41,6 +41,13 @@
             <div class="cell-sub">{{ row.batchNo }} · {{ row.semester }}</div>
           </template>
         </el-table-column>
+        <el-table-column label="履约方式" width="104" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.flowMode === 1 ? 'warning' : 'info'" effect="plain">
+              {{ row.flowMode === 1 ? '分次履约' : '旧整笔' }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column label="截止时间" width="140">
           <template #default="{ row }">{{ formatTime(row.deadline) }}</template>
         </el-table-column>
@@ -49,7 +56,7 @@
             <el-tag :type="batchTagType(row.status)">{{ row.statusName }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="测算结果（需求 / 旧书 / 新书库存 / 需采购）" min-width="260">
+        <el-table-column label="预测（需求 / 旧书 / 新书现货 / 采购）" min-width="260">
           <template #default="{ row }">
             <div class="calc-line">
               <span>{{ row.totalQuantity || 0 }}</span>
@@ -59,6 +66,9 @@
               <span class="new">{{ row.totalUseStockQty || 0 }}</span>
               <span class="sep">/</span>
               <span class="buy">{{ row.totalPurchaseQty || 0 }}</span>
+            </div>
+            <div v-if="row.flowMode === 1" class="cell-main">
+              {{ row.settledPurchaseQty == null ? '待截止结算' : '结算需采购 ' + row.settledPurchaseQty + ' 本' }}
             </div>
             <div class="cell-sub">{{ row.itemCount || 0 }} 条明细 · 新书口径 ¥{{ formatMoney(row.totalAmount) }}</div>
           </template>
@@ -71,9 +81,10 @@
         <el-table-column label="缴费金额" width="100" align="right">
           <template #default="{ row }">¥{{ formatMoney(row.paidAmount) }}</template>
         </el-table-column>
-        <el-table-column label="操作" width="210" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" link @click="openDetail(row)">详情</el-button>
+            <el-button v-if="row.flowMode === 1" type="primary" link @click="goProcurement(row)">查看结算</el-button>
             <el-button v-if="row.status === 0" type="success" link @click="handlePublish(row)">发布</el-button>
             <el-button v-if="row.status === 1" type="warning" link @click="handleClose(row)">截止</el-button>
             <el-button v-if="row.status === 2" type="success" link @click="handleFinish(row)">完成</el-button>
@@ -150,6 +161,15 @@
     <!-- 批次详情 -->
     <el-dialog v-model="detailVisible" :title="detailTitle" width="1120px" destroy-on-close>
       <div v-if="detail">
+        <el-alert
+          v-if="splitFulfillment"
+          class="split-alert"
+          type="info"
+          :closable="false"
+          show-icon
+          title="分次履约说明"
+          description="发布时显示预计需求。截止后按学生实付数量结算，教务可在采购与验收页分次收货，按已备数量发书。"
+        />
         <el-descriptions :column="4" border size="small" class="detail-desc">
           <el-descriptions-item label="批次号">{{ detail.batchNo }}</el-descriptions-item>
           <el-descriptions-item label="学期">{{ detail.semester }}</el-descriptions-item>
@@ -157,10 +177,16 @@
           <el-descriptions-item label="状态">
             <el-tag :type="batchTagType(detail.status)">{{ detail.statusName }}</el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="需求总数">{{ detail.totalQuantity || 0 }}</el-descriptions-item>
-          <el-descriptions-item label="旧书满足">{{ detail.totalUseOldQty || 0 }}</el-descriptions-item>
-          <el-descriptions-item label="新书库存满足">{{ detail.totalUseStockQty || 0 }}</el-descriptions-item>
-          <el-descriptions-item label="需采购">{{ detail.totalPurchaseQty || 0 }}</el-descriptions-item>
+          <el-descriptions-item label="履约方式">
+            <el-tag :type="splitFulfillment ? 'warning' : 'info'" effect="plain">{{ splitFulfillment ? '分次履约' : '旧整笔' }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="预计需求">{{ detail.totalQuantity || 0 }}</el-descriptions-item>
+          <el-descriptions-item label="预计旧书">{{ detail.totalUseOldQty || 0 }}</el-descriptions-item>
+          <el-descriptions-item label="预计新书现货">{{ detail.totalUseStockQty || 0 }}</el-descriptions-item>
+          <el-descriptions-item :label="splitFulfillment ? '预计采购' : '需采购'">{{ detail.totalPurchaseQty || 0 }}</el-descriptions-item>
+          <el-descriptions-item v-if="splitFulfillment" label="结算需采购">
+            <strong>{{ detail.settledPurchaseQty == null ? '待截止' : detail.settledPurchaseQty + ' 本' }}</strong>
+          </el-descriptions-item>
           <el-descriptions-item label="已选书">{{ detail.chosenCount || 0 }} 人</el-descriptions-item>
           <el-descriptions-item label="已缴费">{{ detail.paidCount || 0 }} 人</el-descriptions-item>
           <el-descriptions-item label="已领书">{{ detail.receivedCount || 0 }} 人</el-descriptions-item>
@@ -174,9 +200,18 @@
               <el-button v-if="detail.status === 0" type="primary" plain @click="openAddItem">添加明细</el-button>
               <el-button v-if="detail.status === 0" type="warning" plain @click="handleRecalculate">重新测算</el-button>
               <span class="toolbar-tip">
-                测算规则：旧书满足 = min(需求, 旧书可用量)；新书库存满足 = min(剩余需求, 新书可用量)；需采购 = 需求 - 旧书满足 - 新书库存满足
+                预测优先使用旧书，再用新书现货。分次履约按实际已付书种结算。
               </span>
             </div>
+            <el-alert
+              v-if="splitFulfillment"
+              class="split-alert"
+              type="warning"
+              :closable="false"
+              show-icon
+              title="分次履约批次：请在采购与验收中按收货单分次签收"
+              description="收到部分教材时可逐笔发放。欠交和补到数量以采购单为准。"
+            />
             <el-table v-loading="itemLoading" :data="items" border stripe>
               <el-table-column label="教材" min-width="180">
                 <template #default="{ row }">
@@ -207,11 +242,14 @@
               </el-table-column>
               <el-table-column prop="useOldQty" label="旧书满足" width="84" align="center" />
               <el-table-column prop="useStockQty" label="新书库存" width="84" align="center" />
-              <el-table-column prop="purchaseQty" label="需采购" width="80" align="center" />
+              <el-table-column prop="purchaseQty" :label="splitFulfillment ? '预计采购' : '需采购'" width="90" align="center" />
+              <el-table-column v-if="splitFulfillment" label="结算需采购" width="105" align="center">
+                <template #default="{ row }">{{ row.settledPurchaseQty ?? '待截止' }}</template>
+              </el-table-column>
               <el-table-column label="单价" width="86" align="right">
                 <template #default="{ row }">¥{{ formatMoney(row.unitPrice) }}</template>
               </el-table-column>
-              <el-table-column label="金额" width="100" align="right">
+              <el-table-column label="预计金额" width="100" align="right">
                 <template #default="{ row }">¥{{ formatMoney(row.amount) }}</template>
               </el-table-column>
               <el-table-column label="库存（新/旧可用）" width="130" align="center">
@@ -237,8 +275,12 @@
                     link
                     @click="handleRemoveItem(row)"
                   >删除</el-button>
+                  <span
+                    v-if="splitFulfillment && detail.status === 2 && row.status === 1 && row.settledPurchaseQty > 0"
+                    class="split-tip"
+                  >分次签收</span>
                   <el-button
-                    v-if="detail.status >= 1 && row.status < 2"
+                    v-else-if="!splitFulfillment && [1, 2].includes(detail.status) && row.status === 1 && row.purchaseQty > 0"
                     type="primary"
                     link
                     @click="handleStockIn(row)"
@@ -262,9 +304,18 @@
                 <el-option label="新书" :value="1" />
                 <el-option label="旧书" :value="2" />
               </el-select>
-              <el-button type="primary" :loading="delivering" @click="handleDeliverBatch">批量发放已缴费</el-button>
-              <span class="toolbar-tip">发放会扣减对应库存并写库存流水；新书只发选新书的同学，旧书只发选旧书的同学。</span>
+              <el-button type="primary" :loading="delivering" :disabled="delivering || !canIssue(detail)" @click="handleDeliverBatch">批量发放已缴费</el-button>
+              <span class="toolbar-tip">{{ splitFulfillment && detail.status === 1 ? '请先截止并结算，再发放教材。' : '批量操作处理全批待领订单，任一笔失败则全部撤销。部分到货时请逐笔发放。' }}</span>
             </div>
+            <el-alert
+              v-if="batchResult"
+              class="batch-result"
+              :type="batchResult.type"
+              :title="batchResult.title"
+              :description="batchResult.message"
+              :closable="false"
+              show-icon
+            />
             <el-table v-loading="studentLoading" :data="students" border stripe>
               <el-table-column prop="studentName" label="学生" width="110" />
               <el-table-column prop="studentUsername" label="学号" width="120" />
@@ -291,11 +342,12 @@
               <el-table-column label="操作" width="100" fixed="right">
                 <template #default="{ row }">
                   <el-button
-                    v-if="row.payStatus === 1 && row.receiveStatus === 0"
+                    v-if="canIssue(detail, row)"
                     type="primary"
                     link
                     @click="handleDeliver(row)"
                   >发放</el-button>
+                  <span v-else-if="row.afterSaleStatus">{{ row.afterSaleStatus === 2 ? '已退款' : '退款中' }}</span>
                   <span v-else>-</span>
                 </template>
               </el-table-column>
@@ -304,6 +356,7 @@
         </el-tabs>
       </div>
       <template #footer>
+        <el-button v-if="splitFulfillment" type="primary" plain @click="goProcurement(detail)">查看结算</el-button>
         <el-button @click="detailVisible = false">关闭</el-button>
       </template>
     </el-dialog>
@@ -330,8 +383,14 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '@/utils/request'
+import { canIssue } from '@/utils/phase2'
+import { describeBatchDeliverySuccess, describeBatchDeliveryFailure } from '@/utils/batchDelivery'
+
+const router = useRouter()
+const splitFulfillment = computed(() => Number(detail.value?.flowMode) === 1)
 
 const BATCH_STATUS = [
   { value: 0, label: '草稿' },
@@ -361,6 +420,7 @@ const studentLoading = ref(false)
 const students = ref([])
 const studentQuery = reactive({ payStatus: null, receiveStatus: null, bookType: null })
 const delivering = ref(false)
+const batchResult = ref(null)
 
 const addItemVisible = ref(false)
 
@@ -505,10 +565,15 @@ async function openDetail(row) {
 
 async function openDetailById(id) {
   detailVisible.value = true
+  batchResult.value = null
   activeTab.value = 'items'
   itemLoading.value = true
   try {
     detail.value = await request.get(`/admin/order-batches/${id}`)
+    if (detail.value && detail.value.flowMode == null) {
+      const row = list.value.find(item => String(item.id) === String(id))
+      if (row?.flowMode != null) detail.value.flowMode = row.flowMode
+    }
     await loadItems()
     await loadStudents()
   } catch {
@@ -550,10 +615,19 @@ async function loadStudents() {
 
 async function refreshDetail() {
   if (!detail.value) return
+  const previousFlowMode = detail.value.flowMode
   detail.value = await request.get(`/admin/order-batches/${detail.value.id}`)
+  if (detail.value && detail.value.flowMode == null && previousFlowMode != null) {
+    detail.value.flowMode = previousFlowMode
+  }
   await loadItems()
   await loadStudents()
   fetchList()
+}
+
+function goProcurement(row) {
+  if (!row?.id) return
+  router.push({ path: '/admin/procurement', query: { batchId: row.id } })
 }
 
 // ---------------------------------------------------------------- 明细操作
@@ -624,6 +698,10 @@ async function handleAddItem(row) {
 }
 
 async function handleStockIn(row) {
+  if (splitFulfillment.value) {
+    ElMessage.info('分次履约批次请在采购与验收中按收货单分次签收')
+    return
+  }
   try {
     await request.post(`/admin/order-batches/${detail.value.id}/items/${row.id}/stock-in`)
     ElMessage.success('已确认到货')
@@ -660,15 +738,17 @@ async function confirmAction(message, url, successText) {
 
 function handlePublish(row) {
   confirmAction(
-    `发布后将按测算结果预占库存，学生可以开始选书和缴费。确定发布「${row.batchName}」吗？`,
+    row.flowMode === 1 ? `发布「${row.batchName}」后学生可以选书，截止结算时才会按已付需求分配新书。确认发布吗？`
+      : `发布后将按测算结果预占库存，学生可以开始选书和缴费。确定发布「${row.batchName}」吗？`,
     `/admin/order-batches/${row.id}/publish`,
-    '批次已发布，库存已预占'
+    row.flowMode === 1 ? '书单已发布，等待学生确认' : '批次已发布，库存已预占'
   )
 }
 
 function handleClose(row) {
   confirmAction(
-    `截止后学生将不能继续选书和缴费。确定截止「${row.batchName}」吗？`,
+    row.flowMode === 1 ? `截止「${row.batchName}」将冻结实付需求并释放未付款名额，确认截止吗？`
+      : `截止后学生将不能继续选书和缴费。确定截止「${row.batchName}」吗？`,
     `/admin/order-batches/${row.id}/close`,
     '批次已截止'
   )
@@ -676,7 +756,8 @@ function handleClose(row) {
 
 function handleFinish(row) {
   confirmAction(
-    `完成批次会释放未用完的库存预占。确定完成「${row.batchName}」吗？`,
+    row.flowMode === 1 ? `请确认教材已领清、欠交与需求单都已处理。完成「${row.batchName}」吗？`
+      : `完成批次会释放未用完的库存预占。确定完成「${row.batchName}」吗？`,
     `/admin/order-batches/${row.id}/finish`,
     '批次已完成'
   )
@@ -714,19 +795,28 @@ async function handleDeliver(row) {
 }
 
 async function handleDeliverBatch() {
+  if (delivering.value || !detail.value) return
+  const batchId = detail.value.id
   delivering.value = true
   try {
-    const res = await request.post(`/admin/order-batches/${detail.value.id}/deliver`)
-    if (res.fail > 0) {
-      ElMessage.warning(`成功 ${res.success} 本，失败 ${res.fail} 本：${res.failures.join('；')}`)
-    } else {
-      ElMessage.success(`已发放 ${res.success} 本`)
+    const res = await request.post(`/admin/order-batches/${batchId}/deliver`)
+    batchResult.value = describeBatchDeliverySuccess(res)
+    if (batchResult.value.type === 'success') {
+      ElMessage.success(`批量发放成功：本次成功发放 ${batchResult.value.successCount} 本`)
     }
-    await refreshDetail()
-  } catch {
-    // 错误提示由请求拦截器统一处理
+  } catch (error) {
+    // 失败提示由请求拦截器弹出，这里保留可见的整批结果供核对
+    batchResult.value = describeBatchDeliveryFailure(error)
   } finally {
-    delivering.value = false
+    try {
+      if (detail.value && detail.value.id === batchId) {
+        await refreshDetail()
+      }
+    } catch {
+      // 明细刷新失败时保留批量发放结果，拦截器会提示刷新错误
+    } finally {
+      delivering.value = false
+    }
   }
 }
 
@@ -777,6 +867,16 @@ onMounted(fetchList)
 }
 .detail-desc {
   margin-bottom: 12px;
+}
+.split-alert {
+  margin-bottom: 12px;
+}
+.split-tip {
+  color: #e6a23c;
+  font-size: 12px;
+}
+.batch-result {
+  margin-bottom: 10px;
 }
 .tab-toolbar {
   display: flex;

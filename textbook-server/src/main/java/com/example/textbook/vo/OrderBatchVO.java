@@ -21,6 +21,8 @@ public class OrderBatchVO {
     private Long creatorId;
     private String creatorName;
     private String remark;
+    /** 0 旧整笔流程；1 第二阶段分次履约流程。 */
+    private Integer flowMode;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 
@@ -34,6 +36,8 @@ public class OrderBatchVO {
     private Integer totalUseStockQty;
     /** 需采购数量 */
     private Integer totalPurchaseQty;
+    /** 截止时按已付需求冻结，尚未结算为 null。 */
+    private Integer settledPurchaseQty;
     /** 新书口径总金额 = Σ 数量 * 单价 */
     private BigDecimal totalAmount;
 

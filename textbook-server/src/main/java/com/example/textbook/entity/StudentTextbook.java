@@ -23,4 +23,9 @@ public class StudentTextbook {
     private LocalDateTime receiveTime;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+    /** 第二阶段售后：0无 1待模拟退款 2已模拟退款。 */
+    private Integer afterSaleStatus;
+    private BigDecimal refundAmount;
+    private LocalDateTime refundTime;
+    private String refundRemark;
 }

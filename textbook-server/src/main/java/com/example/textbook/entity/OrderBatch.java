@@ -18,6 +18,8 @@ public class OrderBatch {
     private Integer status;
     private Long creatorId;
     private String remark;
+    /** 0 旧整笔到货流程；1 第二阶段分次履约流程。 */
+    private Integer flowMode;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 }

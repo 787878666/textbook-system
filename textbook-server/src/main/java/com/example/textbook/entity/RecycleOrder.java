@@ -15,6 +15,7 @@ public class RecycleOrder {
     private String studentName;
     private String username;
     private Long creatorId;
+    private Long copyId;
     private int status;
     private BigDecimal estimatedAmount;
     private BigDecimal actualAmount;
