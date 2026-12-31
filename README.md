@@ -19,6 +19,12 @@
 - 测试报告：[docs/测试报告.md](docs/测试报告.md)
 - 部署与操作手册：[docs/部署与操作手册.md](docs/部署与操作手册.md)
 
+## 系统 ER 图
+
+![高校教材选用与征订管理系统 ER 图（13 张表）](docs/er_diagram.png)
+
+共 13 张表，覆盖用户权限、教材选用与审核、征订批次与学生选书、教材库存与旧书回收；高清原图见 [docs/er_diagram.png](docs/er_diagram.png)，可交互源文件见 [docs/er_diagram.html](docs/er_diagram.html)。
+
 ## 目录结构
 
 ```
