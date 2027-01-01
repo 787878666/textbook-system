@@ -7,6 +7,7 @@ import com.example.textbook.dto.RecycleDTO.*;
 import com.example.textbook.entity.*;
 import com.example.textbook.mapper.RecycleMapper;
 import com.example.textbook.mapper.TextbookMapper;
+import com.example.textbook.vo.RecycleConflictVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,32 @@ public class RecycleService {
     }
 
     public RecycleMapper.Stats stats() { return orders.stats(owner()); }
+
+    // 只读定位待验收冲突。学生固定查本人；教务必须明确所选学生，排除原单仅限可编辑的本单。
+    @Transactional(readOnly = true)
+    public List<RecycleConflictVO> pendingConflicts(Long studentId, List<Long> textbookIds, Long excludeOrderId) {
+        Long target = owner();
+        boolean admin = target == null;
+        if (admin) {
+            if (studentId == null) throw new BizException("请选择交书学生");
+            target = studentId;
+        }
+        if (excludeOrderId != null) {
+            RecycleOrder excluded = requireVisible(orders.detail(excludeOrderId));
+            if (!Objects.equals(excluded.getStudentId(), target)) {
+                throw new BizException("原单与所选学生不一致，请重新选择学生");
+            }
+            if (excluded.getStatus() != PENDING) throw new BizException("该回收单已处理，请刷新列表");
+            if (admin && excluded.getCreatorId().equals(excluded.getStudentId())) {
+                throw new BizException(403, "学生自主申请仅限本人修改或撤销");
+            }
+        }
+        if (textbookIds == null || textbookIds.isEmpty()) return List.of();
+        List<Long> ids = textbookIds.stream().filter(Objects::nonNull).filter(id -> id > 0).distinct().toList();
+        if (ids.isEmpty()) return List.of();
+        if (ids.size() > 100) throw new BizException("一次最多查询 100 种教材");
+        return orders.pendingConflicts(target, ids, excludeOrderId);
+    }
 
     @Transactional(readOnly = true)
     public RecycleOrder detail(Long id) {

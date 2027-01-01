@@ -1,16 +1,13 @@
 <template>
   <div class="inventory-page">
-    <InventorySummary :items="[
-      ['回收申请', stats.total, '单'], ['待验收', stats.pending, '单'],
-      [admin ? '待付款' : '待收款', money(stats.awaitingAmount)], [admin ? '累计已付' : '累计收益', money(stats.paidAmount)]
-    ]" />
+    <InventorySummary :items="summaryCards" />
     <el-card shadow="never">
       <el-form :model="query" inline @submit.prevent="search">
         <el-form-item label="关键字">
           <el-input v-model="query.keyword" clearable :placeholder="admin ? '单号 / 学号 / 姓名 / 教材' : '单号 / 书名 / ISBN'" @clear="search" />
         </el-form-item>
         <el-form-item label="状态">
-          <el-select v-model="query.status" clearable placeholder="全部" @change="search">
+          <el-select v-model="query.status" clearable placeholder="全部" @change="chooseStatus">
             <el-option v-for="(s,i) in statuses" :key="i" :label="s" :value="i" />
           </el-select>
         </el-form-item>
@@ -83,7 +80,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import request from '@/utils/request'
@@ -96,6 +93,26 @@ import RecycleDetail from './RecycleDetail.vue'
 const admin = useUserStore().role === 'ADMIN'
 const endpoint = admin ? '/admin/recycles' : '/student/recycles'
 const { query, list, total, stats, loading, load, reset, search } = useInventoryList(endpoint, { keyword: '', status: null })
+const statusFilter = computed(() => [null, undefined, ''].includes(query.status) ? null : query.status)
+const summaryCards = computed(() => {
+  const s = stats.value
+  return [
+    { label: '全部申请', value: s.total, unit: '单', filter: null },
+    { label: '待验收', value: s.pending, unit: '单', filter: 0 },
+    { label: admin ? '待付款' : '待收款', value: s.awaiting, unit: '单', filter: 1,
+      note: (admin ? '待付 ' : '待收 ') + money(s.awaitingAmount) },
+    { label: '已完成', value: s.completed, unit: '单', filter: 2,
+      note: (admin ? '累计已付 ' : '累计收益 ') + money(s.paidAmount) }
+  ].map(card => ({
+    ...card,
+    selected: statusFilter.value === card.filter,
+    onSelect: () => chooseStatus(card.filter)
+  }))
+})
+function chooseStatus(value) {
+  query.status = [null, undefined, ''].includes(value) ? null : value
+  return search()
+}
 const form = ref()
 const detail = ref()
 const method = ref('')

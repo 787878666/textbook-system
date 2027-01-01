@@ -1,6 +1,7 @@
 package com.example.textbook.mapper;
 
 import com.example.textbook.entity.*;
+import com.example.textbook.vo.RecycleConflictVO;
 import org.apache.ibatis.annotations.*;
 import java.math.BigDecimal;
 import java.util.List;
@@ -37,11 +38,12 @@ public interface RecycleMapper {
     @Select("<script>" + COLUMNS + FROM + FILTER + " ORDER BY o.id DESC LIMIT #{offset},#{size}</script>")
     List<RecycleOrder> page(Long studentId, Integer status, String keyword, long offset, int size);
 
-    record Stats(long total, long pending, long awaiting, BigDecimal awaitingAmount, BigDecimal paidAmount) {}
+    record Stats(long total, long pending, long awaiting, long completed,
+            BigDecimal awaitingAmount, BigDecimal paidAmount) {}
 
     @Select("""
         <script>
-        SELECT COUNT(*),COALESCE(SUM(status=0),0),COALESCE(SUM(status=1),0),
+        SELECT COUNT(*),COALESCE(SUM(status=0),0),COALESCE(SUM(status=1),0),COALESCE(SUM(status=2),0),
           COALESCE(SUM(IF(status=1,actual_amount,0)),0),COALESCE(SUM(IF(status=2,actual_amount,0)),0)
         FROM recycle_order
         <if test="studentId != null">WHERE student_id=#{studentId}</if>
@@ -73,6 +75,22 @@ public interface RecycleMapper {
         WHERE i.pending_student_id=#{studentId} AND i.textbook_id=#{textbookId}
         """)
     String pendingNo(Long studentId, Long textbookId);
+
+    @Select("""
+        <script>
+        SELECT o.id AS order_id, o.order_no, i.textbook_id, i.title, i.isbn, i.edition, i.quantity
+        FROM recycle_order o JOIN recycle_order_item i ON i.order_id=o.id
+        WHERE o.student_id=#{studentId} AND o.status=0 AND i.pending_student_id=#{studentId}
+          AND i.textbook_id IN
+          <foreach collection="textbookIds" item="textbookId" open="(" separator="," close=")">
+            #{textbookId}
+          </foreach>
+          <if test="excludeOrderId != null">AND o.id != #{excludeOrderId}</if>
+        ORDER BY o.id, i.id
+        </script>
+        """)
+    List<RecycleConflictVO> pendingConflicts(@Param("studentId") Long studentId,
+            @Param("textbookIds") List<Long> textbookIds, @Param("excludeOrderId") Long excludeOrderId);
 
     @Insert("""
         INSERT INTO recycle_order(order_no,student_id,creator_id,estimated_amount)

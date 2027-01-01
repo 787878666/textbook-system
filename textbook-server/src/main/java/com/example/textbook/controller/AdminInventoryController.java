@@ -6,6 +6,7 @@ import com.example.textbook.common.Result;
 import com.example.textbook.mapper.InventoryRecordMapper;
 import com.example.textbook.mapper.InventoryRecordMapper.Filter;
 import com.example.textbook.vo.InventoryRecordVO;
+import com.example.textbook.vo.InventoryUsedReportVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -28,6 +29,14 @@ public class AdminInventoryController {
     public Result<InventoryRecordMapper.Stats> stats(@ModelAttribute Filter filter) {
         validate(filter);
         return Result.ok(records.stats(filter));
+    }
+
+    @GetMapping("/used-report")
+    public Result<InventoryUsedReportVO> usedReport(@ModelAttribute Filter filter) {
+        validate(filter);
+        var flows = records.usedFlowStats(filter);
+        return Result.ok(new InventoryUsedReportVO(flows.recycled(), flows.issued(), flows.scrapped(),
+                records.usedAvailable(filter)));
     }
 
     private void validate(Filter filter) {
